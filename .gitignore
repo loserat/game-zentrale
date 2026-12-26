@@ -1,0 +1,23 @@
+# Private installation and player data
+.admin-passwort.txt
+.env
+.env.*
+/rewards.json
+/Sudoku-QR*.png
+/data/
+/sicherungen/
+/backups/
+/belohnungen.json
+/[a-f0-9][a-f0-9]*.json
+!rewards.example.json
+*.tar
+*.tar.gz
+*.tgz
+*.zip
+*.log
+*.tmp
+*.key
+*.pem
+*.p12
+node_modules/
+.DS_Store

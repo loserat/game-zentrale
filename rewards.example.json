@@ -1,0 +1,20 @@
+[
+  {
+    "id": "coffee",
+    "name": "Kaffee ans Bett",
+    "step": 2000,
+    "icon": "gift"
+  },
+  {
+    "id": "movie",
+    "name": "Filmabend mit Wunschfilm",
+    "step": 4000,
+    "icon": "heart"
+  },
+  {
+    "id": "sunday",
+    "name": "Sonntagsfrühstück",
+    "step": 10000,
+    "icon": "lotus"
+  }
+]

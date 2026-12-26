@@ -1,0 +1,26 @@
+name: Tests
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  sudoku:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+      - name: Spiel und Server testen
+        run: node --test
+      - name: Docker-Start prüfen
+        env:
+          SUDOKU_LISTEN: 127.0.0.1:18098
+        run: |
+          ./setup.sh
+          docker compose config --quiet
+          docker compose up -d
+          curl -fsS --retry 8 --retry-all-errors --retry-delay 1 http://127.0.0.1:18098/ -o /tmp/game.html
+          grep -q 'Sudoku Twist' /tmp/game.html
+          curl -fsS http://127.0.0.1:18098/admin -o /tmp/admin.html
+          grep -q 'Adminbereich' /tmp/admin.html

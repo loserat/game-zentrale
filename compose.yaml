@@ -1,0 +1,27 @@
+name: sudoku-twist
+services:
+  spiel:
+    image: node:24-alpine
+    command: node /app/server.js
+    restart: unless-stopped
+    ports:
+      - "${SUDOKU_LISTEN:-8098}:8080"
+    volumes:
+      - ./server.js:/app/server.js:ro
+      - ./index.html:/app/index.html:ro
+      - ./admin.html:/app/admin.html:ro
+      - type: bind
+        source: ./rewards.json
+        target: /app/rewards.json
+        read_only: true
+        bind:
+          create_host_path: false
+      - type: bind
+        source: ./.admin-passwort.txt
+        target: /run/secrets/admin-password
+        read_only: true
+        bind:
+          create_host_path: false
+      - spielstaende:/data
+volumes:
+  spielstaende:

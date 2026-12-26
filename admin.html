@@ -1,0 +1,343 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Spieler · Sudoku Twist</title>
+<style>
+*{box-sizing:border-box}
+:root{--ink:#302747;--sub:#716983;--line:#e6e1ef;--purple:#6640c7;--lav:#f1ebff;--green:#10785c;--paper:#f8f6fc}
+body{margin:0;color:var(--ink);font:500 15px/1.45 ui-rounded,"SF Pro Rounded",system-ui,sans-serif;background:radial-gradient(ellipse at right top,#ffe7ef,transparent 36vw),var(--paper);min-height:100svh;font-variant-numeric:tabular-nums}
+button,input,select{font:inherit;color:inherit;border:0;border-radius:12px}
+button{cursor:pointer;background:var(--lav);color:var(--purple);font-weight:680;min-height:40px;padding:8px 14px;touch-action:manipulation}
+button:hover{filter:brightness(.97)}
+button:disabled{opacity:.52}
+input,select{min-height:44px;min-width:0;background:#fff;border:1px solid #dcd5e8;padding:11px 12px;width:100%;font-size:16px}
+:focus-visible{outline:3px solid #a48aef;outline-offset:2px}
+h1,h2,h3,p{margin:0;overflow-wrap:anywhere}
+h1{font-size:clamp(28px,4vw,36px);line-height:1.15;letter-spacing:-.045em}
+h2{font-size:21px;letter-spacing:-.03em}
+h3{font-size:16px}
+small,.muted,p{color:var(--sub)}
+small{font-size:13px}
+[hidden]{display:none!important}
+.flex,.between,.brand,.menu,.buttons{display:flex;align-items:center;gap:12px}
+.between{justify-content:space-between}
+.wrap{width:min(1200px,94%);margin:auto}
+header{background:#ffffffdb;border-bottom:1px solid var(--line);margin-bottom:28px}
+header .wrap{min-height:75px}
+.brand{font-size:21px;letter-spacing:-.04em;font-weight:800;gap:9px}
+.logo{display:inline-block;width:36px;height:36px;background:radial-gradient(circle,#ffce72 0 29%,transparent 31%),radial-gradient(ellipse 20% 27% at 50% 24%,#9875ef 96%,transparent),radial-gradient(ellipse 20% 27% at 50% 76%,#9875ef 96%,transparent),radial-gradient(ellipse 26% 21% at 25% 35%,#ba98ff 96%,transparent),radial-gradient(ellipse 26% 21% at 25% 65%,#9167e9 96%,transparent),radial-gradient(ellipse 26% 21% at 75% 35%,#9167e9 96%,transparent),radial-gradient(ellipse 26% 21% at 75% 65%,#ba98ff 96%,transparent);transform:rotate(-12deg)}
+.card,dialog{background:#fff;border:1px solid var(--line);border-radius:22px;box-shadow:0 6px 26px #49326d08;padding:21px;min-width:0}
+.primary{color:white;background:linear-gradient(115deg,#7853db,#6539c9)}
+#login{width:min(92%,395px);margin:14svh auto 0;padding:30px}
+#login h1{font-size:27px;margin:26px 0 8px}
+label{display:block;color:var(--sub);font-weight:630;font-size:14px;margin:16px 0}
+label input{display:block;margin-top:6px;color:var(--ink);font-weight:500}
+form .primary{width:100%;min-height:48px}
+.error{color:#b11a47;margin:10px 0}
+#fresh{font-size:13px;color:var(--green)}
+#fresh:before,.status:before{content:'';display:inline-block;background:currentColor;border-radius:50%;width:7px;height:7px;margin-right:6px;vertical-align:1px}
+.menu{gap:4px;background:#ece7f6;padding:4px;border-radius:15px;flex-wrap:wrap}
+.menu button{background:transparent;color:var(--sub);font-size:14px}
+.menu .selected{background:white;color:var(--purple);box-shadow:0 1px 5px #31214412}
+.title{flex-wrap:wrap;margin-bottom:20px}
+.columns{display:grid;grid-template-columns:1.15fr 1fr;gap:20px;align-items:start;padding-bottom:30px}
+#overview{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:16px}
+#overview div{border-radius:16px;padding:15px;background:var(--lav)}
+#overview div:nth-child(2){background:#e2f7ef;color:var(--green)}
+#overview div:nth-child(3){background:#fff2d6;color:#875414}
+#overview b{font-size:28px;display:block;line-height:1.15;margin-bottom:4px}
+#overview span{font-size:13px}
+.filters{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-bottom:14px}
+#list{max-height:66svh;overflow:auto}
+.person{padding:14px 10px;display:grid;grid-template-columns:40px 1fr auto;align-items:center;gap:11px;width:100%;background:white;color:var(--ink);text-align:left;border-bottom:1px solid var(--line);border-radius:0}
+.person[aria-pressed=true]{background:var(--peer,#f6f2ff);box-shadow:inset 3px 0 var(--purple);border-radius:12px}
+.flex>div,.person>span{min-width:0}.person strong{overflow-wrap:anywhere;display:block}
+.person small{display:block;font-weight:500}
+.right{text-align:right}
+.avatar{display:grid;place-items:center;background:var(--lav);color:var(--purple);font-weight:780;width:40px;height:40px;flex:none;border-radius:14px;font-size:18px}
+.person:nth-child(3n+2) .avatar{background:#ffe5ef;color:#a93267}
+.person:nth-child(3n) .avatar{background:#dcf4f3;color:#197573}
+.status{color:var(--sub);font-size:12px;white-space:nowrap;display:block}
+.playing{color:var(--green)}
+.paused,.recent{color:#9e6015}
+#detail{scroll-margin:10px}
+#detail .between{flex-wrap:wrap}
+.section{padding-top:16px;margin-top:16px;border-top:1px solid var(--line)}
+.row{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:9px 0;font-size:14px}
+.row span{overflow-wrap:anywhere}
+.row b{white-space:nowrap;font-size:13px;text-align:right}
+.kpis{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:16px 0}
+.kpis div{padding:12px 5px;border-radius:12px;background:var(--paper);text-align:center}
+.kpis b{display:block;font-size:18px}
+.buttons{gap:7px;flex-wrap:wrap;margin-top:14px}
+.buttons button{flex:1;font-size:14px;white-space:nowrap}
+.track{background:#eee9f5;height:7px;overflow:hidden;border-radius:8px;margin-bottom:8px}
+.track div{height:100%;background:#9370ee;border-radius:inherit}
+.empty{padding:26px 10px;text-align:center}
+.empty h2{margin-bottom:8px}
+.board{display:grid;grid-template-columns:repeat(9,1fr);grid-template-rows:repeat(9,1fr);width:min(100%,390px);aspect-ratio:1;border:2px solid #6d5f86;border-radius:13px;overflow:hidden;margin:12px auto;container-type:inline-size}
+.cell{display:grid;place-items:center;border-right:1px solid #ddd6ed;border-bottom:1px solid #ddd6ed;font-size:6cqw;font-weight:650;line-height:1}
+.cell:nth-child(3n){border-right:2px solid #75698c}.cell:nth-child(9n){border-right:0}
+.cell:nth-child(n+19):nth-child(-n+27),.cell:nth-child(n+46):nth-child(-n+54){border-bottom:2px solid #75698c}
+.cell.mine{color:var(--purple)}.cell.picked{background:#ede5ff;box-shadow:inset 0 0 0 2px var(--purple)}
+.dot{width:1em;height:1em;border-radius:50%;background:var(--paint);display:grid;place-items:center}
+.mine>.dot:after{content:'';height:.26em;width:.26em;border-radius:50%;background:white}
+.marks{display:grid;grid-template-columns:repeat(3,1em);grid-template-rows:repeat(3,1em);font-size:2.55cqw;gap:.22em}
+#rewards{max-width:780px;margin:0 auto 30px}
+#catalog .row{padding:15px 0;border-bottom:1px solid var(--line)}
+#catalog strong{display:block;overflow-wrap:anywhere}
+dialog{width:min(94%,420px);color:var(--ink);max-height:90svh;overflow:auto}
+dialog::backdrop{background:#21163e66;backdrop-filter:blur(5px)}
+dialog h2{margin-bottom:10px}
+dialog .cancel{width:100%;margin-top:8px;background:transparent}
+#notice{position:fixed;bottom:15px;left:50%;transform:translateX(-50%);background:var(--ink);padding:12px 18px;border-radius:18px;color:white;width:max-content;max-width:92%}
+@media(max-width:850px){.columns{grid-template-columns:1fr}.wrap{max-width:620px}#list{max-height:42svh}.title h1{font-size:27px}}
+@media(max-width:580px){header{margin-bottom:18px}header .wrap{flex-wrap:wrap;gap:4px;padding:10px 0}.brand{font-size:18px}.logo{width:30px;height:30px}#fresh{display:block;font-size:11px}.card{padding:14px}.title{gap:12px;margin-bottom:12px}.menu{width:100%;gap:0}.menu button{flex:1;padding:7px 5px;font-size:13px}#overview div{padding:10px 7px}#overview span{font-size:11px}#overview b{font-size:23px}.person{gap:8px;padding:11px 5px}.flex>div,.person>span{min-width:0}.person strong{font-size:14px}.person small,.status{font-size:11px}.filters{grid-template-columns:1fr}.kpis b{font-size:15px}.kpis small{font-size:11px}.buttons button{padding:8px}.row{font-size:13px}.row b{white-space:normal}.avatar{width:33px;height:33px;font-size:16px}.person{grid-template-columns:33px 1fr auto}#account{gap:6px;flex-wrap:wrap}#logout{font-size:12px;padding:6px 9px;min-height:34px}}
+</style>
+</head>
+<body>
+<form id="login" class="card">
+<div class="brand"><i class="logo"></i>Sudoku Twist</div>
+<h1>Adminbereich</h1>
+<p>Spielstände, Rangliste und Belohnungen verwalten</p>
+<label>Admin-Passwort<input type="password" id="password" required autocomplete="current-password"></label>
+<button class="primary">Anmelden</button><p class="error" id="loginError" role="alert"></p>
+</form>
+<div id="app" hidden>
+<header><div class="wrap between"><div class="brand"><i class="logo"></i>Sudoku Twist</div>
+<div class="flex" id="account"><span id="fresh"></span><button id="logout">Abmelden</button></div></div></header>
+<main class="wrap">
+<div class="title between"><h1 id="title">Spielübersicht</h1><nav class="menu">
+<button id="playersTab" class="selected">Spieler</button><button id="rankTab">Rangliste</button><button id="rewardTab">Belohnungen</button>
+</nav></div>
+<p class="error" id="error" role="alert"></p>
+<div id="players" class="columns">
+<section class="card"><div id="overview"></div>
+<div class="filters"><input type="search" id="search" aria-label="Spieler suchen" placeholder="Name oder Profil-ID"><select id="filter" aria-label="Spielerauswahl">
+<option value="current">Aktive &amp; benannte</option><option value="online">Gerade online</option><option value="named">Mit Namen</option><option value="all">Alle inkl. Gäste</option>
+</select></div>
+<div id="list"></div></section>
+<section class="card" id="detail"></section>
+</div>
+<section class="card" id="rewards" hidden>
+<div class="between"><h2>Belohnungen</h2><button id="add">Hinzufügen</button></div>
+<p>Jede Belohnung wiederholt sich beim nächsten Vielfachen ihrer Punktzahl.</p><div id="catalog"></div></section>
+</main></div>
+<dialog id="dialog"><form id="action"><div id="formBody"></div><p id="actionError" class="error"></p>
+<button id="accept" class="primary"></button><button type="button" class="cancel" id="cancel">Abbrechen</button></form></dialog>
+<div id="notice" role="status" hidden></div>
+<script>
+const $=id=>document.getElementById(id)
+const esc=x=>String(x??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
+const num=n=>n.toLocaleString('de-DE')
+const stamp=time=>new Date(time).toLocaleString('de-DE',{dateStyle:'short',timeStyle:'short'})
+const duration=s=>[Math.floor(s/60),s%60].map(n=>String(n).padStart(2,'0')).join(':')
+const names=['Leicht','Mittel','Schwer']
+const statusLabels={playing:'Spielt gerade',paused:'Pause',done:'Fertig',offline:'Offline',recent:'Frisch gespeichert'}
+const colors=['#ffd323','#ff8622','#e93841','#ff8ebc','#9147db','#2353ae','#50dbe7','#16a34a','#000000']
+const title=p=>esc(p.name||'Gast '+p.id.slice(0,6))
+const avatar=p=>'<span class="avatar">'+esc(p.name?p.name.slice(0,1).toUpperCase():'?')+'</span>'
+const status=p=>'<span class="status '+p.status+'">'+(p.live?'Live · ':'')+statusLabels[p.status]+'</span>'
+const row=(a,b)=>'<div class="row"><span>'+a+'</span><b>'+b+'</b></div>'
+const online=p=>['playing','paused','done'].includes(p.status)
+let token=sessionStorage.getItem('adminSession'),data={players:[],catalog:[]},selected=null,detail=null,tab='playersTab',busy=false,action,toastTimer
+function toast(text){
+ $('notice').textContent=text
+ $('notice').hidden=false
+ clearTimeout(toastTimer)
+ toastTimer=setTimeout(()=>$('notice').hidden=true,3600)
+}
+function signedOut(){
+ token=null
+ sessionStorage.removeItem('adminSession')
+ $('app').hidden=true
+ $('login').hidden=false
+ $('dialog').close()
+ $('password').value=''
+ data={players:[],catalog:[]};selected=null;detail=null
+ for(const id of ['detail','list','overview','catalog','formBody'])$(id).replaceChildren()
+}
+async function request(path,input){
+ const opts={method:input?'POST':'GET',headers:{'Content-Type':'application/json'},signal:AbortSignal.timeout(7000)}
+ if(token)opts.headers.Authorization='Bearer '+token
+ const response=await fetch('/admin/api/'+path,{...opts,body:input?JSON.stringify(input):undefined})
+ const obj=await response.json()
+ if(!response.ok){
+  if(response.status===401)signedOut()
+  throw Error(obj.error||'Anfrage fehlgeschlagen.')
+ }
+ return obj
+}
+$('login').onsubmit=async e=>{
+ e.preventDefault()
+ $('loginError').textContent=''
+ try{
+  const result=await request('login',{password:$('password').value})
+  $('password').value=''
+  token=sessionStorage.adminSession=result.token
+  refresh()
+ }catch(err){$('loginError').textContent=err.message}
+}
+$('logout').onclick=async()=>{try{await request('logout',{})}finally{signedOut()}}
+function showList(){
+ const people=data.players
+ $('overview').innerHTML=[[people.filter(p=>p.status==='playing').length,'Im Spiel'],[people.filter(p=>p.live).length,'Live geteilt'],[people.filter(p=>p.name).length,'Mit Namen']].map(([n,label])=>'<div><b>'+n+'</b><span>'+label+'</span></div>').join('')
+ const text=$('search').value.toLowerCase().trim(),mode=$('filter').value
+ const list=people.filter(p=>{
+  const match=(p.name+' '+p.id.slice(0,6)).toLowerCase().includes(text)
+  if(text)return match
+  return mode==='online'?online(p):mode==='named'?!!p.name:mode==='all'||p.name||p.status!=='offline'
+ })
+ const rank=tab==='rankTab'
+ list.sort((a,b)=>rank?b.points-a.points:priority(b)-priority(a)||b.seen-a.seen)
+ function priority(p){return p.live?5:p.status==='playing'?4:online(p)?3:p.status==='recent'?2:p.name?1:0}
+ if(!list.some(p=>p.id===selected)){selected=list[0]?.id||null;detail=null}
+ $('list').innerHTML=list.map((p,i)=>'<button class="person" data-person="'+p.id+'" aria-pressed="'+(p.id===selected)+'">'+
+ (rank?'<span class="avatar">'+(i+1)+'</span>':avatar(p))+
+ '<span><strong>'+title(p)+'</strong><small>'+names[p.level]+' · '+p.mode+' · '+duration(p.seconds)+'</small></span>'+
+ '<span class="right">'+num(p.points)+' Pkt.'+status(p)+'</span></button>').join('')||
+ '<div class="empty"><h3>Keine passenden Profile</h3><p>Nach dem Neuladen des Spiels kann jeder einen Namen eintragen. Frühere Spielstände findest du unter „Alle inkl. Gäste“.</p></div>'
+}
+function boardHTML(p){
+ if(!p.board)return '<p class="section">'+(p.status==='playing'?'Das Spielfeld ist privat. Über „Profil“ kann es im Spiel freigegeben werden.':'Live-Ansicht nur während einer freigegebenen Partie.')+'</p>'
+ const b=p.board
+ const mark=n=>p.mode==='Farben'?'<i class="dot" style="--paint:'+colors[n-1]+'"></i>':n
+ return '<div class="board">'+b.grid.map((_,j)=>{
+  let i=j
+  for(let turn=0;turn<b.orientation;turn++)i=(8-i%9)*9+Math.floor(i/9)
+  const n=b.grid[i]
+  const notes=b.notes[i]?'<div class="marks">'+colors.map((_,k)=>'<span>'+(b.notes[i]&(1<<(k+1))?mark(k+1):'')+'</span>').join('')+'</div>':''
+  return '<span class="cell '+(b.start[i]?'':'mine ')+(b.selected===i?'picked':'')+'">'+(n?mark(n):notes)+'</span>'
+ }).join('')+'</div>'
+}
+function showDetail(){
+ const p=detail
+ if(!p||p.id!==selected){
+  $('detail').innerHTML='<div class="empty"><h2>'+(selected?'Wird geladen …':'Spieler auswählen')+'</h2><p>Hier erscheinen die aktuelle Partie und die persönlichen Ergebnisse.</p></div>'
+  return
+ }
+ const spin=p.spin?p.spin.angle+'° · '+({left:'links',right:'rechts',random:'zufällig'}[p.spin.direction]||'rechts')+' · '+p.spin.seconds+' s':'Aus'
+ const percent=Math.round(100*(p.filled-p.clues)/Math.max(1,81-p.clues))
+ $('detail').innerHTML='<div class="between"><div class="flex">'+avatar(p)+'<div><h2>'+title(p)+'</h2><small>Profil · '+p.id.slice(0,6)+'</small></div></div>'+status(p)+'</div>'+
+ '<div class="kpis">'+[[num(p.points),'Punkte'],[duration(p.seconds),'Spielzeit'],[p.solved,'Gelöst']].map(([n,label])=>'<div><b>'+n+'</b><small>'+label+'</small></div>').join('')+'</div>'+
+ row(names[p.level]+' · '+p.mode,(p.filled-p.clues)+' / '+(81-p.clues)+' ausgefüllt')+'<div class="track"><div style="width:'+Math.max(0,percent)+'%"></div></div>'+
+ '<small>Zuletzt gespeichert am '+stamp(p.saved)+'</small>'+boardHTML(p)+
+ '<div class="buttons"><button data-act="bonus" class="primary">+ Bonus</button><button data-act="backup">Jetzt sichern</button></div>'+
+ '<div class="section"><h3>Aktuelle Partie</h3>'+row('Fehler seit dem Update',p.errors??'–')+row('Tipps',p.hints)+row('Drehmodus',spin)+row('Adminbonus gesamt',num(p.bonus)+' Pkt.')+'</div>'+
+ '<div class="section"><h3>Statistik</h3>'+p.stats.map((r,i)=>row(names[i]+' · '+r.solved+' gelöst',r.best===null?'–':duration(r.best)+' · '+num(r.high)+' Pkt.')).join('')+'</div>'+
+ '<div class="section"><h3>Belohnungen</h3><small>Verfügbar / eingelöst</small>'+p.rewards.map(r=>row(esc(r.name),r.available+' / '+r.used)).join('')+'</div>'+
+ '<div class="section"><h3>Sicherungen</h3>'+(p.backups.map(b=>'<div class="row"><span>'+stamp(b.at)+' · '+b.reason+'<br><small>'+num(b.points)+' Punkte · '+b.filled+' Felder</small></span><button data-restore="'+b.id+'">Laden</button></div>').join('')||'<p>Noch keine persönliche Sicherung angelegt.</p>')+'</div>'
+}
+function showCatalog(){
+ $('catalog').innerHTML=data.catalog.map(r=>'<div class="row"><span><strong>'+esc(r.name)+'</strong><small>Alle '+num(r.step)+' Punkte</small></span><button data-edit="'+r.id+'">Bearbeiten</button></div>').join('')
+}
+async function loadDetail(){
+ const id=selected,session=token
+ if(!id){showDetail();return}
+ const p=await request('players/'+id)
+ if(id===selected&&session===token){detail=p;showDetail()}
+}
+async function refresh(){
+ if(!token||busy||document.hidden)return
+ busy=true
+ try{
+  const session=token,result=await request('players')
+  if(session!==token)return
+  data=result
+  $('login').hidden=true;$('app').hidden=false
+  $('error').textContent=data.unreadable?data.unreadable+' Spielstände konnten nicht gelesen werden.':''
+  $('fresh').textContent='Aktuell · '+new Date().toLocaleTimeString('de-DE')
+  showList();showCatalog()
+  if(tab!=='rewardTab')await loadDetail()
+ }catch(err){
+  $('fresh').textContent='Verbindung unterbrochen'
+  $('error').textContent=err.message
+  detail=null;showDetail()
+ }finally{busy=false}
+}
+function selectTab(name){
+ tab=name
+ for(const b of document.querySelectorAll('.menu button'))b.classList.toggle('selected',b.id===name)
+ $('title').textContent=({playersTab:'Spielübersicht',rankTab:'Rangliste',rewardTab:'Belohnungen'})[tab]
+ $('players').hidden=tab==='rewardTab'
+ $('rewards').hidden=tab!=='rewardTab'
+ if(tab==='rankTab')$('filter').value='current'
+ if(tab==='playersTab')$('filter').value='current'
+ showList();showDetail();refresh()
+}
+document.querySelectorAll('.menu button').forEach(b=>b.onclick=()=>selectTab(b.id))
+$('search').oninput=$('filter').onchange=()=>{showList();showDetail();refresh()}
+$('list').onclick=e=>{
+ const b=e.target.closest('[data-person]')
+ if(!b)return
+ selected=b.dataset.person
+ showList();showDetail()
+ loadDetail().catch(err=>$('error').textContent=err.message)
+ if(innerWidth<=850)$('detail').scrollIntoView({block:'start'})
+}
+function ask(title,content,button,handler){
+ $('formBody').innerHTML='<h2>'+title+'</h2>'+content
+ $('accept').textContent=button
+ $('actionError').textContent=''
+ action=handler
+ $('dialog').showModal()
+}
+$('cancel').onclick=()=>$('dialog').close()
+$('action').onsubmit=async e=>{
+ e.preventDefault()
+ if($('accept').disabled)return
+ $('accept').disabled=true
+ try{
+  const text=await action()
+  $('dialog').close()
+  toast(text)
+  await refresh()
+ }catch(err){$('actionError').textContent=err.message}
+ finally{$('accept').disabled=false}
+}
+$('detail').onclick=async e=>{
+ const p=detail,b=e.target.closest('button')
+ if(!p||!b)return
+ const path='players/'+p.id+'/'
+ if(b.dataset.act==='bonus'){
+  ask('Bonuspunkte für '+title(p),'<p>Die Punkte zählen auch für Belohnungen. Vor der Gutschrift wird der aktuelle Stand gesichert.</p><label>Punkte<input id="amount" type="number" inputmode="numeric" min="1" max="1000000" required></label>','Punkte gutschreiben',async()=>{
+   const value=Number($('amount').value)
+   await request(path+'bonus',{points:value,previous:p.bonus})
+   return num(value)+' Punkte gutgeschrieben'
+  })
+ }else if(b.dataset.act==='backup'){
+  try{b.disabled=true;await request(path+'backup',{});toast('Spielstand gesichert');await refresh()}
+  catch(err){toast(err.message)}
+  finally{b.disabled=false}
+ }else if(b.dataset.restore){
+  const copy=p.backups.find(item=>item.id===b.dataset.restore)
+  ask('Spielstand laden?','<p>Für '+title(p)+' wird die Sicherung vom '+stamp(copy.at)+' mit '+num(copy.points)+' Punkten geladen. Der aktuelle Stand wird vorher separat gesichert. Neuere Änderungen werden dadurch ersetzt.</p>','Sicherung laden',async()=>{
+   await request(path+'restore',{id:copy.id})
+   return 'Spielstand wiederhergestellt'
+  })
+ }
+}
+function editReward(r){
+ ask(r?'Belohnung bearbeiten':'Neue Belohnung','<p>Gilt für alle Profile, auch für schon gesammelte Punkte. Bisherige Einlösungen bleiben gezählt.</p><label>Name<input id="rewardName" maxlength="60" required></label><label>Punkte pro Belohnung<input id="step" inputmode="numeric" type="number" min="1" max="1000000000" required></label>','Speichern',async()=>{
+  await request('rewards',{name:$('rewardName').value,id:r?.id,step:Number($('step').value)})
+  return 'Belohnung gespeichert'
+ })
+ $('rewardName').value=r?.name||''
+ $('step').value=r?.step||''
+}
+$('add').onclick=()=>editReward()
+$('catalog').onclick=e=>{
+ const id=e.target.dataset.edit
+ if(id)editReward(data.catalog.find(r=>r.id===id))
+}
+document.addEventListener('visibilitychange',()=>{
+ if(document.hidden&&detail?.board){detail=null;showDetail()}
+ if(!document.hidden)refresh()
+})
+setInterval(refresh,3500)
+refresh()
+</script>
+</body>
+</html>
