@@ -143,3 +143,7 @@ main:has(#arena:not([hidden])) header{position:absolute;width:42%}
  #enter{padding-block:12px}
  #enter label,#enter .primary,#enter #bot{margin-top:9px}
 }
+#openTables:not(:empty){margin-top:14px}
+.freeSeat{display:flex;width:100%;border:1px solid var(--a);border-radius:16px;justify-content:space-between;background:var(--soft);min-height:50px;padding:10px 12px;font-size:15px;margin-top:8px}
+.freeSeat span{overflow-wrap:anywhere;text-align:left}
+.freeSeat b{flex:none;color:var(--a)}

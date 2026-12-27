@@ -9,7 +9,7 @@ const {createAdmin,logMove,archiveResult} = require('./admin')
 const botActions = require('./app/bot')
 const waitingLifetime = 24*60*60*1000
 const alphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'
-const files = {'/invite.js':'invite.js','/qr.js':'qr.js','/admin':'admin.html','/admin/':'admin.html','/admin.js':'dashboard.js','/admin.css':'admin.css','/':'index.html','/rules.js':'rules.js','/ui.js':'ui.js','/style.css':'style.css',
+const files = {'/open-tables.js':'open-tables.js','/invite.js':'invite.js','/qr.js':'qr.js','/admin':'admin.html','/admin/':'admin.html','/admin.js':'dashboard.js','/admin.css':'admin.css','/':'index.html','/rules.js':'rules.js','/ui.js':'ui.js','/style.css':'style.css',
   '/icon.svg':'icon.svg','/icon.png':'icon.png','/app.webmanifest':'app.webmanifest'}
 const mime = {html:'text/html',css:'text/css',js:'text/javascript',svg:'image/svg+xml',png:'image/png',webmanifest:'application/manifest+json'}
 function fail(status,message) { throw Object.assign(Error(message),{status}) }
@@ -30,7 +30,7 @@ function createServer(dir=process.env.DUELL_DATA||path.join(__dirname,'data'),pa
   const payout=foodReceipts(dir,'knueppel')
   const currentPoints=(room,seat)=>Duel.totals(room.game.players[seat]).total
   const earlier=(room,seat)=>room.foodBase?.[seat]??(room.results||[]).reduce((sum,r)=>sum+r.scores[seat],0)
-  const credit=(room,seat)=>Math.floor((earlier(room,seat)+currentPoints(room,seat))/5)
+  const credit=(room,seat)=>earlier(room,seat)+currentPoints(room,seat)
   const rooms = new Map()
   const password=passwordFile?fs.readFileSync(passwordFile,'utf8').trim():null
   const admin=createAdmin(password,rooms,fail)
@@ -110,7 +110,10 @@ function createServer(dir=process.env.DUELL_DATA||path.join(__dirname,'data'),pa
     const before=room.game
     room.game=Duel.move(before,action,()=>randomInt(1,7))
     logMove(room,before.turn,action,before)
-    if(room.game.done)room.finished=Date.now()
+    if(room.game.done){
+      room.finished=Date.now()
+      room.foodRounds=(room.foodRounds||0)+1
+    }
   }
   function play(input) {
     let {code,token,op} = input
@@ -187,7 +190,7 @@ function createServer(dir=process.env.DUELL_DATA||path.join(__dirname,'data'),pa
       const url = req.url
       if(req.method==='GET' && Object.hasOwn(files,url)) {
         const name = files[url]
-        let data = fs.readFileSync(name==='qr.js'?path.join(__dirname,'../../shared/qr.js'):path.join(__dirname,'app',name))
+        let data = fs.readFileSync(['qr.js','open-tables.js'].includes(name)?path.join(__dirname,'../../shared',name):path.join(__dirname,'app',name))
         if(url==='/' && /^(localhost|127\.0\.0\.1|\[::1\]|0\.0\.0\.0)(:\d+)?$/i.test(req.headers.host)) {
           const host=process.env.TWIST_LAN_IP||''
           if(require('node:net').isIPv4(host))data=data.toString().replace('<!--LAN-->', '<meta name="lan-host" content="'+host+'">')
@@ -196,13 +199,21 @@ function createServer(dir=process.env.DUELL_DATA||path.join(__dirname,'data'),pa
         return res.end(data)
       }
       if(req.headers.origin && req.headers.origin!=='http://'+req.headers.host && req.headers.origin!=='https://'+req.headers.host) fail(403,'Falscher Ursprung.')
+      if(req.method==='GET'&&url==='/open-tables'){
+        if(req.headers['sec-fetch-site']==='cross-site')fail(403,'Falscher Ursprung.')
+        return res.end(JSON.stringify(admin.openTables()))
+      }
       if(url.startsWith('/admin/api/')) {
         const input=req.method==='POST'?await body(req):{}
         return res.end(JSON.stringify(admin.api(req,new URL(url,'http://localhost'),input,cleanup)))
       }
       if(req.method!=='POST'||url!=='/table') fail(404,'Nicht gefunden.')
       const result=play(await body(req))
-      if(result.ready)payout(res,result.token,credit(rooms.get(result.code),result.seat))
+      if(result.ready){
+        const room=rooms.get(result.code)
+        const raw=credit(room,result.seat)
+        payout(res,result.token,Math.floor(raw/5),{rounds:room.foodRounds,raw:raw})
+      }
       res.end(JSON.stringify(result))
     } catch(e) {
       res.statusCode = e.status||500

@@ -18,9 +18,9 @@
   </header>
   <main>
     <form id="login" class="card" hidden>
-      <div class="artwork"><img src="/sudoku.svg" alt=""><img src="/knueppel.svg" alt=""><img src="/blocksport.svg" alt=""><img src="/ponygotchi.svg" alt=""><img src="/kotzi.svg" alt=""><img src="/alien.svg" alt=""><img src="/quadro.svg" alt=""></div>
+      <div class="artwork"><img src="/sudoku.svg" alt=""><img src="/knueppel.svg" alt=""><img src="/blocksport.svg" alt=""><img src="/ponygotchi.svg" alt=""><img src="/kotzi.svg" alt=""><img src="/alien.svg" alt=""><img src="/quadro.svg" alt=""><img src="/flotte.svg" alt=""><img src="/bruno.svg" alt=""><img src="/paare.svg" alt=""><img src="/hirn.svg" alt=""></div>
       <h1>Spiele verwalten</h1>
-      <p>Ein Zugang für alle sieben Spiele.</p>
+      <p>Ein Zugang für alle elf Spiele.</p>
       <label for="password">Admin-Passwort der Zentrale</label>
       <input id="password" type="password" autocomplete="current-password" required>
       <button class="primary">Anmelden</button>
@@ -32,6 +32,7 @@
       </div>
       <nav aria-label="Verwaltung">
         <button data-tab="home">Übersicht</button>
+        <button data-tab="points">Punkte &amp; Boni</button>
         <button data-tab="sudoku">Sudoku Twist</button>
         <button data-tab="knueppel">Knüppel</button>
         <button data-tab="blocksport">Blocksport</button>
@@ -39,6 +40,10 @@
         <button data-tab="kotzi">KotZi</button>
         <button data-tab="alien">Alien ärgert sich</button>
         <button data-tab="quadro">quadro4quatschi</button>
+        <button data-tab="flotte">Flottenfunk</button>
+        <button data-tab="bruno">Bruno</button>
+        <button data-tab="paare">Paaradies</button>
+        <button data-tab="hirn">Hirnschmalz</button>
       </nav>
       <section class="card" id="claims" aria-label="Eingelöste Belohnungen" hidden></section>
       <section id="cleanup" hidden class="card" aria-label="Daten aufräumen">
@@ -69,10 +74,19 @@
         </details>
       </section>
       <div id="home" class="columns"></div>
+      <section id="points" hidden>
+        <div class="card">
+          <div class="bar"><h2>Punkte &amp; Boni</h2><button id="reloadRates">Aktualisieren</button></div>
+          <p>Die Werte gelten für die nächste Gutschrift auf dem persönlichen Futterkonto (FP), sobald du Ponygotchi oder KotZi öffnest. Bisherige Guthaben bleiben gleich.</p>
+          <small>Jede abgeschlossene Partie zählt einmal, auch gegen Bots und an verschiedenen Tischen. Bei den Tieren zählt die Pflegeserie. Der Sudoku-Drehbonus bleibt unter Sudoku Twist einstellbar.</small>
+        </div>
+        <div id="rateCards" class="columns"></div>
+      </section>
       <section id="game" hidden>
         <div class="filters">
           <input type="search" id="search" aria-label="Suchen">
           <select id="filter" aria-label="Filtern"></select>
+          <button id="turnBonus" hidden disabled>Drehbonus</button>
           <button id="rewards">Belohnungen</button>
         </div>
         <div class="columns split">

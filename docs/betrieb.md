@@ -46,9 +46,10 @@ Die ursprüngliche Sicherung bleibt erhalten. Beide Profile spielen anschließen
 | --- | --- |
 | Spieler | Zeigt Name oder Gastprofil, Status, Fortschritt, Zeit, Statistiken und Punkte. Für ältere Gäste den Filter **Alle inkl. Gäste** wählen. |
 | Live-Ansicht | Zeigt während des Spiels das Feld samt Notizen. Bei Pause und Tabwechsel bleibt der letzte gespeicherte Stand sichtbar. |
+| Drehbonus | Unter **Sudoku Twist → Drehbonus** für alle Profile einstellen. 0 bis 1.000 Punkte pro Treffer, bei 0 ist der Bonus aus. Das Limit pro Rätsel liegt bei 0 bis 100.000 Punkten, 0 bedeutet unbegrenzt. Bereits verdiente Drehboni bleiben erhalten und zählen zum Limit. |
 | Bonuspunkte | Legt vor der Gutschrift eine Sicherung an. Die Punkte zählen für Belohnungen. |
 | Sicherungen | Du kannst einen Zwischenstand sichern und über **Laden** das Profil zurücksetzen. Der Server sichert den aktuellen Stand vorher separat. |
-| Belohnungen | Neue Namen und Schwellen gelten für alle Profile, auch für vorhandene Punkte. Einlösungen bleiben gezählt. |
+| Belohnungen | Eine Einlösung senkt das Guthaben sofort. Neue Preise gelten für künftige Einlösungen aller Profile. Das Erledigen bestätigt die Leistung ohne weiteren Abzug. |
 
 **Datenschutz im Heimnetz.** Die Live-Ansicht ist während einer aktiven Partie automatisch eingeschaltet. Informiere alle Mitspielenden darüber. Der Server speichert die vollständige Partie einschließlich Lösung und Notizen für die Wiederherstellung. Wer auf die Dateien des Servers zugreifen kann, kann diese Daten lesen. Auch der Belohnungskatalog ist für alle Mitspielenden sichtbar. Spielstände und Punkte entstehen im Browser. Die Rangliste ist für eine private Runde gedacht.
 

@@ -35,3 +35,8 @@ data/
 .pony-*
 .envrc
 *.local
+
+# Exportierte Spielstände und lokale Bonuskonfiguration
+duell-*.json
+/drehbonus.json
+/archiv/

@@ -1,0 +1,62 @@
+<svg viewBox="0 0 800 400" xmlns="http://www.w3.org/2000/svg">
+ <defs>
+  <radialGradient id="sky" cx=".49" cy=".6" r=".72"><stop stop-color="#aa79ff"/><stop offset=".65" stop-color="#7244c5"/><stop offset="1" stop-color="#432584"/></radialGradient>
+  <linearGradient id="fur" x2=".15" y2="1"><stop stop-color="#ffc16a"/><stop offset=".5" stop-color="#f89a50"/><stop offset="1" stop-color="#c66437"/></linearGradient>
+  <linearGradient id="crown" x2="0" y2="1"><stop stop-color="#fff189"/><stop offset="1" stop-color="#ffac11"/></linearGradient>
+  <g id="spark" fill="#ffdf6e"><path d="M0-24Q4-2 19 0Q4 2 0 24Q-4 2-19 0Q-4-2 0-24"/></g>
+  <g id="eye"><ellipse rx="11" ry="15" fill="#422033"/><circle cx="-3" cy="-6" r="4" fill="white"/></g>
+  <g id="ear"><circle r="53" fill="#aa533b"/><circle cy="-4" r="51" fill="url(#fur)"/><circle r="32" fill="#8f413a"/><circle cy="6" r="25" fill="#f5896e"/></g>
+  <g id="card">
+   <rect x="-62" y="-81" rx="17" width="124" height="174" fill="#281244" opacity=".42"/>
+   <rect x="-62" y="-87" rx="17" width="124" height="174" fill="#fff5df"/>
+   <rect x="-56" y="-81" rx="13" width="112" height="162" fill="currentColor"/>
+   <rect x="-48" y="-73" rx="10" width="96" height="146" stroke="#fff" stroke-opacity=".5" fill="none" stroke-width="2"/>
+   <rect x="-44" y="-42" rx="33" width="88" height="84" fill="#fff4dd"/>
+  </g>
+  <g id="paw"><ellipse cy="9" rx="21" ry="16"/><circle cx="-22" cy="-7" r="7"/><ellipse cx="-9" cy="-18" rx="7" ry="9"/><ellipse cx="9" cy="-18" rx="7" ry="9"/><circle cx="22" cy="-7" r="7"/></g>
+  <g id="hand"><ellipse rx="45" ry="39" fill="#aa5238"/><ellipse cy="-6" rx="45" ry="39" fill="url(#fur)"/><path d="M-21-26q-5 10 1 14M-4-31q-4 10 0 14m16-13q-4 10 1 15" stroke="#a25138" stroke-width="4" stroke-linecap="round" fill="none"/></g>
+  <style>
+   .float{animation:float 3s ease-in-out infinite}.shine{animation:shine 2.4s ease-in-out infinite}
+   @keyframes float{50%{transform:translateY(-7px)}}@keyframes shine{50%{opacity:.42}}
+   @media(prefers-reduced-motion:reduce){*{animation:none!important}}
+  </style>
+ </defs>
+ <path fill="url(#sky)" d="M0 0h800v400H0z"/>
+ <path d="M400 236 0 50v100zm0 0L212 0h90zm0 0L484 0h99zm0 0L800 24v94zm0 0 400 34v92zm0 0L0 305v-66zm0 0L87 400h152zm0 0 165 164h142z" fill="#efd5ff" opacity=".105"/>
+ <g class="shine">
+  <use href="#spark" x="202" y="103"/><use href="#spark" x="582" y="58"/><use href="#spark" x="688" y="318"/><use href="#spark" x="69" y="338"/>
+  <use href="#spark" transform="translate(744 80) scale(.6)"/><use href="#spark" transform="translate(40 145) scale(.62)"/>
+  <use href="#spark" transform="translate(236 310) scale(.6)"/><use href="#spark" transform="translate(567 282) scale(.6)"/>
+ </g>
+ <path d="m125 85 12-17m484 35 17-11M69 281l-22 5m688-21 25 8M172 360l26-8m397 15 13-16" stroke="#ff8992" stroke-width="10" stroke-linecap="round"/>
+ <g fill="#9cfff0"><circle cx="233" cy="50" r="6"/><circle cx="35" cy="235" r="7"/><circle cx="693" cy="53" r="6"/><circle cx="751" cy="368" r="5"/><circle cx="105" cy="312" r="4"/></g>
+ <g class="float">
+  <g transform="translate(137 192) rotate(-23) scale(.76)"><use href="#card" color="#ff5874"/><path d="M-19-24H21L-9 24" fill="none" stroke="#b42851" stroke-linecap="round" stroke-linejoin="round" stroke-width="14"/><path d="M-28-50q-25-13-8-20l8 6q14-15 13 0Z" fill="#fff"/></g>
+  <g transform="translate(666 184) rotate(19) scale(.78)"><use href="#card" color="#25c8af"/><use href="#paw" fill="#007c77"/><use href="#paw" fill="#fff" transform="translate(30 58) scale(.35)"/></g>
+ </g>
+ <ellipse cx="400" cy="415" rx="178" ry="154" fill="#b8643b"/>
+ <use href="#ear" x="284" y="133"/><use href="#ear" x="516" y="133"/>
+ <path d="M248 219C248 137 312 77 400 77S552 137 552 219C569 309 476 336 400 336S231 309 248 219" fill="#983f32"/>
+ <path d="M248 211C248 129 312 72 400 72S552 129 552 211C569 301 476 328 400 328S231 301 248 211" fill="url(#fur)"/>
+ <path d="M301 125q31-41 104-42M281 146l5-6" fill="none" stroke="#ffd99b" stroke-width="9" stroke-linecap="round"/>
+ <g transform="translate(414 67) rotate(9)">
+  <path d="M-45 19-64-31-23-15 0-51 26-15 64-31 45 19Z" fill="#bf6319"/>
+  <path d="M-45 12-64-37-23-20 0-53 26-20 64-37 45 12Z" fill="url(#crown)"/>
+  <path d="m0-31 10 15L0-2l-10-14Z" fill="#fa5667"/>
+  <path d="M-43 9H43" stroke="#ffea6e" stroke-width="12" stroke-linecap="round"/>
+  <g fill="#fff39b"><circle cx="-64" cy="-37" r="7"/><circle cy="-53" r="8"/><circle cx="64" cy="-37" r="7"/></g>
+ </g>
+ <use href="#eye" x="336" y="185"/><use href="#eye" x="464" y="185"/>
+ <path d="M319 156q11-10 23-5m117 0q14-6 22 5" fill="none" stroke="#833d2c" stroke-width="6" stroke-linecap="round"/>
+ <g fill="#f97969"><ellipse cx="304" cy="217" rx="24" ry="12"/><ellipse cx="496" cy="217" rx="24" ry="12"/></g>
+ <ellipse cx="400" cy="229" rx="58" ry="47" fill="#ffe2ad"/>
+ <path d="M377 224q23 10 46 0-3 32-23 32t-23-32" fill="#542435"/>
+ <path d="M385 246q15-13 30 0-15 18-30 0" fill="#f7878c"/>
+ <path d="M380 206q0-12 20-12t20 12q-3 14-20 14t-20-14" fill="#472031"/>
+ <path d="M390 201l7-1" stroke="#fff3cf" stroke-width="4" stroke-linecap="round"/>
+ <g transform="translate(305 379) rotate(-24)"><use href="#card" color="#f95975"/><use href="#paw" fill="#c9365a"/><use href="#paw" transform="translate(-29 -59) scale(.37)" fill="#fff4e1"/></g>
+ <g transform="translate(364 354) rotate(-8)"><use href="#card" color="#9b74fa"/><path d="M-17-22Q21-33 16-10L-12 20H15" fill="none" stroke="#6747b8" stroke-linecap="round" stroke-width="14"/><circle cx="-29" cy="-58" r="9" fill="#fff"/></g>
+ <g transform="translate(444 357) rotate(9)"><use href="#card" color="#ffb632"/><path d="M-12-24v30H18M8-22V24" fill="none" stroke="#9c491b" stroke-linecap="round" stroke-linejoin="round" stroke-width="13"/><use href="#spark" transform="translate(-29 -58) scale(.55)"/></g>
+ <g transform="translate(506 386) rotate(26)"><use href="#card" color="#1cc3a7"/><use href="#paw" fill="#067564"/><use href="#paw" transform="translate(-29 -59) scale(.37)" fill="#fff"/></g>
+ <use href="#hand" transform="translate(232 361) rotate(-28)"/><use href="#hand" transform="translate(568 361) rotate(28)"/>
+</svg>

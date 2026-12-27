@@ -251,3 +251,65 @@ dialog::backdrop{background:#36243978;backdrop-filter:blur(3px)}
  #shop{min-height:32px;font-size:12px;margin-top:10px;padding-block:1px}
  #shop svg{height:20px}
 }
+
+/* Freundschaft und Trickschule */
+:root{--tint:#ffedf1;--deep:#a02f58}
+[data-pet=cat]{--tint:#e1f6ed;--deep:#11665f}
+#friendship{display:block;width:100%;margin:5px 0 16px;padding:8px 12px;border-radius:17px;background:var(--tint);color:var(--deep);text-align:left}
+#friendship .friend{margin:0;color:inherit}
+.friendInfo{display:flex;align-items:center;font-size:13px;font-weight:720;gap:6px;min-height:20px}
+.friendInfo b{font-size:21px;line-height:1}
+#series{color:var(--ink);font-weight:670;margin-right:auto}
+#journal small{font-size:12px;margin:0;text-align:left;text-wrap:pretty}
+.rankCard{padding:13px;border-radius:17px;background:var(--tint);color:var(--deep)}
+#heartBar{--meter:var(--accent);background:#fff;margin:9px 0}
+#heartBar::-webkit-progress-bar{background:white}
+#heartCount{white-space:nowrap;font-size:13px;font-weight:750}
+.seriesRow{margin:17px 0 9px}
+.dailyTasks{display:grid;grid-template-columns:1fr 1.18fr 1fr;gap:6px}
+.dailyTasks button,.lesson button{min-height:42px;border-radius:13px;font-size:13px;background:var(--tint);color:var(--deep)}
+.dailyTasks button:disabled{opacity:1;color:#176346;background:#d7f4e3}
+#journal #dailyStatus{margin-top:7px;text-align:center;color:var(--deep);font-weight:730}
+#journal h3{margin:16px 0 1px;font-size:19px}
+#journal #cost{margin-bottom:5px}
+.lesson{display:flex;align-items:center;gap:10px;padding:11px 0;border-bottom:1px solid var(--edge);font-size:15px}
+.lesson svg{width:37px;height:37px;flex:none}
+.lesson>div{flex:1}
+.lesson span{color:var(--deep);font-size:12px;white-space:nowrap}
+.lesson button{width:73px;background:var(--deep);color:white;flex:none}
+.lesson button:disabled{opacity:1;background:#ede9e6;color:#695c63}
+.learned button:enabled{color:var(--deep);background:var(--tint)}
+#journal summary{cursor:pointer;color:var(--deep);font-size:14px;font-weight:750;padding-top:14px}
+#journal details p{font-size:13px}
+#practice{position:absolute;z-index:2;bottom:4%;left:50%;translate:-50% 0;background:white;min-height:42px;border-radius:24px;color:var(--deep);padding:7px 16px;box-shadow:0 3px 0 #67334822;white-space:nowrap;font-size:14px}
+@media(max-width:740px) and (orientation:portrait),(max-width:520px){
+ #friendship{margin:2px 0 9px;padding:5px 10px}
+ #meters{margin:9px 0 13px}
+ #scene:has(+#panel #care:not([hidden])){height:clamp(210px,calc(100svh - 414px - env(safe-area-inset-top) - env(safe-area-inset-bottom)),min(107vw,520px))}
+}
+@media(max-width:359px){
+ .friendInfo,.dailyTasks button{font-size:11.5px}
+ #rank,.seriesRow{font-size:14px}
+ #journal .rankCard{padding:10px}
+ #journal #benefit{font-size:11px}
+ .lesson{gap:6px;font-size:13px}
+ .lesson svg{width:28px;height:28px}
+ .lesson button{width:62px}
+}
+@media(min-width:521px) and (max-height:550px){
+ #friendship{margin:1px 0;padding:3px 7px}
+ .friendInfo{font-size:11px}
+}
+.wave #frontLeg{transform-origin:202px 250px;animation:salute .75s ease-in-out 2}
+[data-pet=cat] .wave #frontLeg{transform-origin:155px 239px}
+.bow #head{animation:curtsy 1.55s ease-in-out}
+.bow #bounce{animation:dip 1.55s ease-in-out}
+.dance #bounce{animation:jig .78s ease-in-out 2}
+.dance #tail{animation-duration:.42s}
+.dance #head{animation:cuddle .78s ease-in-out 2}
+.bow #eyes,.dance #smile{display:none}
+.bow #closed,.dance #grin{display:block}
+@keyframes salute{35%{transform:rotate(53deg)}60%{transform:rotate(32deg)}80%{transform:rotate(50deg)}}
+@keyframes curtsy{40%,60%{transform:translateY(25px) rotate(-17deg)}}
+@keyframes dip{40%,60%{transform:scaleY(.9) rotate(-4deg)}}
+@keyframes jig{25%{transform:translate(-17px,-23px) rotate(-7deg)}50%{transform:translate(0,0)}75%{transform:translate(17px,-23px) rotate(7deg)}}

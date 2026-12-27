@@ -27,6 +27,10 @@ test('Startseite, Katalog, Grafiken und Dateigrenzen',async t=>{
   assert.equal((await get('admin/api/kotzi/players')).status,401)
   assert.equal(games.find(g=>g.titel==='Alien ärgert sich').port,8103)
   assert.equal(games.find(g=>g.titel==='quadro4quatschi').port,8104)
+  assert.equal(games.find(g=>g.titel==='Flottenfunk').port,8105)
+  assert.equal(games.find(g=>g.titel==='Bruno').port,8106)
+  assert.equal(games.find(g=>g.titel==='Paaradies').port,8107)
+  assert.equal(games.find(g=>g.titel==='Hirnschmalz').port,8108)
   for(const game of games) {
     assert.ok(game.port>0 && game.port<=65535)
     assert.equal((await get(game.bild)).status,200)

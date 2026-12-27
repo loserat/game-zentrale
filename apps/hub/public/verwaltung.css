@@ -96,7 +96,7 @@ select{appearance:none;min-height:44px;background:var(--card);cursor:pointer;pad
 .board em{position:absolute;inset:0;display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(3,1fr);font:normal 8px/1 system-ui}
 .board em b{display:grid;place-items:center}
 .board em i{width:77%}
-.artwork img{width:14.2857%}
+.artwork img{width:calc(100% / 11)}
 .sportBoard{background:#122044;display:grid;grid-template-columns:repeat(8,1fr);gap:2px;max-width:250px;padding:6px;border-radius:12px;margin:12px auto}
 .sportBoard i{aspect-ratio:1;border-radius:20%;background:#233663}
 .sportBoard .tile1{background:#ff6172}
@@ -143,3 +143,28 @@ select{appearance:none;min-height:44px;background:var(--card);cursor:pointer;pad
 .miniReef .q2{background:#ffcd55}
 .miniReef .highlight{outline:2px solid white}
 .miniOrbit{display:block;width:min(100%,330px);height:auto;margin:10px auto;stroke:none}
+.radars{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;text-align:center;overflow-wrap:anywhere}
+.radars .miniReef{gap:2px;margin:6px auto}
+.radars .miniReef i{border-radius:3px}
+.radars .splash{background:#eefcff}
+
+.prizes{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:5px;margin-top:8px}
+.prizes button{padding:5px 0;min-height:42px}
+.prizes [aria-pressed=true]{color:#fff;background:#6840ce}
+#turnPreview{padding:12px;border-radius:12px;font-weight:650;color:var(--purple,var(--accent));background:var(--lav,var(--glow))}
+@media(max-width:740px){#turnBonus{grid-column:1/-1;grid-row:2}}
+
+#points .bar{flex-wrap:wrap}
+#rateCards{margin-top:16px;align-items:stretch}
+#rateCards article{display:flex;flex-direction:column;padding:18px}
+#rateCards .cover{width:60px;height:46px}
+#rateCards h3{margin:0}
+#rateCards p{margin:12px 0}
+#rateCards .bar{margin-top:auto}
+#rateCards strong{font-size:13px;border-radius:12px;padding:8px 10px;background:var(--mint);color:var(--green)}
+#rateForm h3{margin:16px 0 7px}
+.rateInput{display:flex;align-items:center;gap:12px;justify-content:space-between;margin:9px 0}
+.rateInput input{width:92px;flex:none;padding:8px 10px;font-weight:720}
+#ratePreview{background:var(--glow);color:var(--accent);padding:13px;font-weight:720;border-radius:15px;margin:12px 0}
+#rateDefault{width:100%;font-size:14px}
+@media(max-width:380px){.rateInput input{width:80px}}

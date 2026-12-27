@@ -49,14 +49,16 @@ Schalte den **Drehmodus** unter **Neues Spiel** oder in den **Einstellungen** ei
 - Wähle eine Wartezeit von 10 Sekunden bis 5 Minuten und einen Winkel von 90°, 180° oder 270°.
 - Wähle links, rechts oder zufällig. Bei Zufall entscheidet das Spiel vor jeder Drehung neu.
 - Eine neue Zahl oder Farbe startet den Countdown wieder von vorn. Notizen und bloßes Antippen lassen ihn weiterlaufen.
-- Löse innerhalb von zehn Sekunden nach der Drehung ein neues Feld selbst. Das bringt **sofort 500 Punkte**, einmal je Drehung. Tipps und früher gelöste Felder sind ausgeschlossen.
+- Löse innerhalb von zehn Sekunden nach der Drehung ein neues Feld selbst. Das bringt standardmäßig **sofort 10 Punkte**, einmal je Drehung. Die Verwaltung kann den Betrag und ein Limit pro Rätsel festlegen. Fehlen bis zum Limit weniger Punkte als der volle Bonus, bekommst du den Rest. Tipps und früher gelöste Felder sind ausgeschlossen.
 
-**Eine Beispielrunde** auf Mittel bringt mit zwei Tipps und 23 Tempopunkten beim Abschluss 200 − 20 + 23 = **203 Punkte**. Hast du einmal den Drehbonus geschafft, hast du in der ganzen Runde **703 Punkte** verdient. Die ersten 500 sind bereits auf deinem Konto.
+**Eine Beispielrunde** auf Mittel bringt mit zwei Tipps und 23 Tempopunkten beim Abschluss 200 − 20 + 23 = **203 Punkte**. Hast du einmal den Drehbonus geschafft, hast du in der ganzen Runde **213 Punkte** mit der Standardeinstellung verdient. Die ersten 10 sind bereits auf deinem Konto.
 
 <br clear="all">
 
 ## Belohnungen
 
-Öffne das Geschenk oben im Spiel. Alle Belohnungen zählen parallel. Bei 4.000 Punkten stehen im Beispielkatalog zwei Kaffees und ein Filmabend bereit, sofern du noch nichts eingelöst hast. Nach dem ersten Kaffee tippst du auf **Einlösen**. Dann bleibt noch einer übrig. Die letzte Einlösung kannst du rückgängig machen.
+Öffne das Geschenk oben im Spiel. Alle Belohnungen werden aus demselben Sudoku-Guthaben bezahlt. Vor dem Bestätigen siehst du den Preis und dein Restguthaben. Hast du im Beispielkatalog 4.000 Punkte und löst einen Kaffee für 2.000 Punkte ein, bleiben 2.000 Punkte. Das reicht für einen weiteren Kaffee. Für den Filmabend fehlen wieder 2.000 Punkte.
+
+Die letzte offene Einlösung kannst du rückgängig machen. Du erhältst genau den abgebuchten Betrag zurück. Sobald der Admin die Belohnung als erledigt markiert hat, bleibt die Abbuchung bestehen. Die Statistik zeigt Guthaben, gesammelte und eingelöste Punkte getrennt. Für die Rangliste und die Futterpunkte zählt weiterhin die gesammelte Gesamtpunktzahl.
 
 Die App dokumentiert eure Vereinbarungen. Sie tätigt keine Käufe und verschickt keine Gutscheine. Eigene Belohnungen verwaltest du im [Dashboard](betrieb.md#adminbereich).

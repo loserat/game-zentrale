@@ -227,7 +227,7 @@ function draw(toss=[]) {
   const possible=Duel.scores(game.dice)
   const bestFields=rolls && !done ? recommendations(possible) : []
   const strike=noPoints(bestFields)
-  $('hint').textContent=done?stats[0].total+' zu '+stats[1].total+' Punkte':waiting?'Lade jemanden mit QR-Code oder Link ein.':
+  $('hint').textContent=done?stats[0].total+' zu '+stats[1].total+' Punkte':waiting?'Dein Tisch ist in der Game-Zentrale sichtbar.':
     watch?'Du siehst die Würfe live.':chooseStar?'Wähle einen Würfel für den Glücksstern.':
     strike?(p.star&&starCanScore()?'Feld streichen oder Stern nutzen.':'Keine Punkte möglich. Wähle ein Feld zum Streichen.'):
     !rolls?'Würfle, um deinen Zug zu starten.':chooseScore?'Wähle ein freies Feld im Wertungsblock.':'Tippe Würfel an, um sie zu behalten.'
@@ -543,6 +543,20 @@ function botButton(start) {
   b.id='bot'
   b.insertAdjacentHTML('afterbegin',icon('bot'))
 }
+function listOpenTables(){
+  const box=document.createElement('div')
+  box.setAttribute('aria-live','polite')
+  $('content').append(box)
+  OpenTables.watch(box,code=>read('seat-'+code+'-0')||read('seat-'+code+'-1'),code=>{
+    const name=$('name').value.trim()
+    if(!name){
+      location.hash='tisch='+code
+      return
+    }
+    if(/[<>]/.test(name))return error('Gib bitte deinen Namen ohne spitze Klammern ein.')
+    online('join',{code,name})
+  })
+}
 function welcome() {
   const local=read('local')
   const active=room || local
@@ -574,6 +588,7 @@ function welcome() {
     },'')
   } else {
     if(location.protocol!=='file:') {
+      listOpenTables()
       button('Tisch eröffnen',()=>{
         const value=name()
         if(value)online('create',{name:value})
@@ -582,7 +597,7 @@ function welcome() {
         const value=name()
         if(value)online('create',{name:value,bot:true})
       })
-      const joinButton=button('Tisch beitreten',()=>{
+      const joinButton=button('Mit Code beitreten',()=>{
         const value=name()
         if(!value)return
         if(!$('code')) {
@@ -617,7 +632,7 @@ function welcome() {
   }
   button('Gespeicherte Partien',library,'')
   if(!$('hub').hidden)button('Zur Game-Zentrale',$('hub').onclick,'')
-  $('content').insertAdjacentHTML('beforeend','<small>Bei Bot- und WLAN-Partien sieht der Admin eure Namen, Verbindungen, Würfe und Punkte. Lokale Partien bleiben auf diesem Gerät.</small>')
+  $('content').insertAdjacentHTML('beforeend','<small>Offene Tische sind mit deinem Namen im WLAN sichtbar. Bei Bot- und WLAN-Partien sieht der Admin eure Namen, Verbindungen, Würfe und Punkte. Lokale Partien bleiben auf diesem Gerät.</small>')
 }
 function remember(name) {
   myName=name
@@ -647,7 +662,7 @@ function localSetup(reset,firstName) {
 }
 function shareTable() {
   if(!room || room.ready || busy)return
-  modal('Tisch teilen','<div id="invitation"></div><p class="alternate">Oder mit Code <b class="big"></b></p>')
+  modal('Tisch teilen','<p>Auf dem zweiten Handy in der Game-Zentrale unter „Offene Tische“ beitreten.</p><div id="invitation"></div><p class="alternate">Oder mit Code <b class="big"></b></p>')
   $('content').querySelector('.big').textContent=room.code
   Invitation.show($('invitation'),room.code)
   button('Tisch verwalten',lobby,'manage')
@@ -666,6 +681,12 @@ function openInvitation() {
     clearInvitation()
     return false
   }
+  const saved=read('seat-'+code+'-0')||read('seat-'+code+'-1')
+  if(saved){
+    clearInvitation()
+    online('load',{code,token:saved.token})
+    return true
+  }
   invited=code
   dialog.setAttribute('closedby','none')
   $('close').hidden=true
@@ -679,6 +700,8 @@ function openInvitation() {
     if(!name||/[<>]/.test(name))return error('Gib bitte deinen Namen ohne spitze Klammern ein.')
     online('join',{code,name})
   }
+  const ticket=dialog.querySelector('.ticket')
+  OpenTables.host(code,host=>{ticket.textContent=host+' wartet auf dich'})
   if(!room)$('name').onkeydown=e=>{if(e.key==='Enter')join()}
   button(room?'Tisch wechseln und beitreten':'Tisch beitreten',join)
   button(room?'Am bisherigen Tisch bleiben':'Zurück',()=>{
@@ -696,7 +719,7 @@ function lobby() {
   if(busy)return
   if(room) {
     if(room.bot)modal('Gegen Bot','<p>Du spielst alleine gegen Pip. Unter „Gespeicherte Partien“ kannst du später weiterspielen.</p>')
-    else modal('WLAN-Tisch','<p class="big">'+room.code+'</p><p>'+(room.ready?'Ihr spielt zu zweit an diesem Tisch.':'Ein Platz ist noch frei. Teile den QR-Code oder den Link.')+'</p>'+
+    else modal('WLAN-Tisch','<p class="big">'+room.code+'</p><p>'+(room.ready?'Ihr spielt zu zweit an diesem Tisch.':'Ein Platz ist frei. Dein Tisch ist in der Game-Zentrale sichtbar.')+'</p>'+
       '<p>Du kannst deinen Platz später unter „Gespeicherte Partien“ wieder öffnen.</p>')
     if(!room.ready)button('Tisch teilen',shareTable)
     else button('Zurück zum Tisch',()=>dialog.close())
@@ -715,7 +738,7 @@ function lobby() {
   button('Namen ändern',()=>localSetup(false),'')
   button('Gespeicherte Partien',library,'')
   if(location.protocol==='file:') return
-  $('content').insertAdjacentHTML('beforeend','<p><b>Zwei Geräte</b> · Öffnet die App im selben WLAN. Einer eröffnet einen Tisch, der andere scannt den QR-Code oder öffnet den Link. Eure lokale Partie bleibt gespeichert.</p>')
+  $('content').insertAdjacentHTML('beforeend','<p><b>Zwei Geräte</b> · Öffnet die App im selben WLAN. Eröffnet einen Tisch und tippt auf dem zweiten Gerät in der Game-Zentrale auf „Beitreten“. Eure lokale Partie bleibt gespeichert.</p>')
   botButton(()=>connect(false,true))
   button('Tisch eröffnen',()=>connect(false))
   button('Tisch beitreten',()=>connect(true),'')
@@ -723,6 +746,7 @@ function lobby() {
 function connect(join,bot=false) {
   modal(bot?'Gegen Bot spielen':join?'Tisch beitreten':'Tisch eröffnen',field('name','Dein Name')+(join?field('code','Tischcode',6):''))
   $('name').value=myName||''
+  if(join)listOpenTables()
   $('content').insertAdjacentHTML('beforeend','<p>Im Adminbereich sind eure Namen, Verbindungen, Würfe und Punkte sichtbar.</p>')
   if(bot&&room)$('content').insertAdjacentHTML('beforeend','<p>Dein bisheriger Tisch bleibt unter „Gespeicherte Partien“ erhalten.</p>')
   button(bot?'Partie starten':join?'Beitreten':'Code erstellen',()=>{

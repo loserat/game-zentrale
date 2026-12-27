@@ -32,6 +32,16 @@ function createAdmin(password,rooms,fail) {
     times[seat]=Date.now()
     seen.set(code,times)
   }
+  // The lobby only needs an invitation, never a seat token or private game data.
+  function openTables(now=Date.now()) {
+    const list=[]
+    for(const [code,room] of rooms){
+      if(room.bot||room.tokens.length!==1||room.game.done)continue
+      const last=seen.get(code)?.[0]
+      if(last!=null&&now-last<10000)list.push({code,host:room.game.players[0].name})
+    }
+    return list
+  }
   function report(selected,now) {
     const tables=[]
     for(const [code,room] of rooms) {
@@ -84,6 +94,6 @@ function createAdmin(password,rooms,fail) {
     if(url.pathname==='/admin/api/tables' && req.method==='GET')return report(url.searchParams.get('code'),now)
     fail(404,'Unbekannte Aktion.')
   }
-  return {api,visit,forget:code=>seen.delete(code)}
+  return {api,visit,openTables,forget:code=>seen.delete(code)}
 }
 module.exports={createAdmin,logMove,archiveResult}

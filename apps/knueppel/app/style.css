@@ -310,3 +310,6 @@ input{display:block;width:100%;background:var(--bg);border:1px solid var(--line)
   .bonus{font-size:clamp(11px,1.8vw,14px)}
   .heading,.total{min-height:44px}
 }
+#content .freeSeat{border:1px solid var(--purple);min-height:50px;justify-content:space-between;font-size:15px}
+.freeSeat span{overflow-wrap:anywhere;text-align:left}
+.freeSeat b{flex:none}

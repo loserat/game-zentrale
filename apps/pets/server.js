@@ -49,7 +49,7 @@ function create(dir,password){
       dir:folder,fail,retire:true,keys:()=>players.keys(),id:key=>key.slice(0,20),files:key=>[folder+'/'+key+'.json'],
       describe(key,p){
         const units=Object.values(stock(key,p)).reduce((sum,n)=>sum+n,0)
-        return {name:p.name,seen:p.at,info:p.bond+' Herzen · '+units+' im Futterkorb',lock:p.nap!==null&&p.nap+60000>Date.now()?'Schläft gerade':''}
+        return {name:p.name,seen:p.at,info:view(p,Date.now()).bond+' Herzen · '+units+' im Futterkorb',lock:p.nap!==null&&p.nap+60000>Date.now()?'Schläft gerade':''}
       },
       remove:key=>players.delete(key),restore:(key,p)=>players.set(key,p)
     })
@@ -90,10 +90,13 @@ function create(dir,password){
         if(old)groups[kind].cleanup.visit(id)
         if(!old&&input?.action!=='adopt')fail(404,kind==='cat'?'Diese Katze wurde nicht gefunden.':'Dieses Pony wurde nicht gefunden.')
         const owner=market.collect(req,res)
-        function send(p,text){
-          return json({[kind]:{...view(p,at),stock:stock(id,p)},wallet:market.account(owner,kind),text})
+        function send(p,text,claim=false){
+          const state=view(p,at)
+          state.reward=market.careReward(owner,basketId(id),kind,state,claim)
+          return json({[kind]:{...state,stock:stock(id,p)},wallet:market.account(owner,kind),text})
         }
         if(get)return send(old)
+        if(input.action==='claim')return send(old,undefined,true)
         if(input.action==='buy'){
           market.buy(owner,basketId(id),input,fail,kind)
           return send(old)
@@ -105,7 +108,9 @@ function create(dir,password){
           result=old?care(old,input,at,stock(id,old),kind):{p:adopt(input,at,kind)}
         }catch(e){fail(400,e.message)}
         if(!result.text)store(id,result.p)
-        return send(players.get(id),result.text)
+        const completed=!result.text&&result.p.daily.tasks.length===3&&
+          (old?.daily?.day!==result.p.daily.day||old.daily.tasks.length<3)
+        return send(players.get(id),result.text,completed)
       }
       if(path==='/admin/api/login'&&post){
         const input=await body(req),ip=req.socket.remoteAddress
@@ -127,6 +132,7 @@ function create(dir,password){
         const key=/^Bearer ([a-f0-9]{64})$/.exec(req.headers.authorization||'')?.[1]
         if(!(sessions.get(key)>now))fail(401,'Anmeldung erforderlich.')
         if(post&&path==='/admin/api/logout'){sessions.delete(key);return json({ok:true})}
+        if((get||post)&&path==='/admin/api/points')return json(market.settings(post?await body(req):undefined,fail))
         if((get||post)&&['/admin/api/cleanup','/admin/api/cats/cleanup'].includes(path)){
           const bin=path==='/admin/api/cleanup'?groups.pony.cleanup:groups.cat.cleanup
           return json(post?bin.change(await body(req)):bin.list())

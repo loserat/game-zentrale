@@ -426,7 +426,16 @@ function save(){
   if(r.status===409)return adminRestore()
   if(r.ok)profileRemoved=false
   if(!r.ok)throw Error()
-  if(current===revision){
+  const update=r.status===200?await r.json():null
+  if(current===revision&&stillCurrent()){
+   if(update?.wallet){
+    Object.assign(s,update.wallet,{adminBonus:update.bonus,claimTimes:[],undoReceipt:null})
+    localStorage.sudoku=lastLocal=JSON.stringify(s)
+    draw()
+    if(modal.open&&modal.querySelector('.rewardSummary,.confirmReward')){
+     showRewards('Guthaben abgeglichen. Bitte prüfe deine Einlösungen.')
+    }
+   }
    dirty=false
    syncStatus(true)
   }
@@ -477,7 +486,9 @@ function resumeGame(game){
  if(!s.prefs.spin||![0,1,2,3].includes(s.orientation))s.orientation=0
  if(!Number.isFinite(s.turnLeft)||s.turnLeft<0||s.turnLeft>turnDelay())s.turnLeft=turnDelay()
  if(!s.prefs.spin||s.done||!Number.isFinite(s.bonusMs)||s.bonusMs<=0||s.bonusMs>prizeWindow+1000)s.bonusMs=0
- if(!Number.isSafeInteger(s.spinBonus)||s.spinBonus<0||s.spinBonus>s.points||s.spinBonus%turnPrize)s.spinBonus=0
+ if(!Number.isSafeInteger(s.rewardSpent)||s.rewardSpent<0)s.rewardSpent=0
+ if(!Number.isSafeInteger(s.spinBonus)||s.spinBonus<0||s.spinBonus>s.points+s.rewardSpent)s.spinBonus=0
+ if(!turnPrize())s.bonusMs=0
  s.results||=emptyResults()
  const saved=s.redeemed
  s.redeemed={}
@@ -485,7 +496,8 @@ function resumeGame(game){
   const used=saved?.[r.id]
   if(Number.isSafeInteger(used)&&used>0)s.redeemed[r.id]=used
  }
- if(!rewards.some(r=>r.id===s.lastClaim&&s.redeemed[r.id]))s.lastClaim=null
+ if(!rewards.some(r=>r.id===s.lastClaim&&s.redeemed[r.id])||!validKey(s.lastReceipt)||
+    !Number.isSafeInteger(s.lastCost)||s.lastCost<1||s.lastCost>s.rewardSpent)clearLastClaim()
  sel=cells.includes(s.selected)?s.selected:Math.max(0,s.grid.indexOf(0))
  pencil=!!s.pencil&&!s.done
  historyList=[]
@@ -560,6 +572,9 @@ function backup(){
      profileId=''
      delete game.restoreId
      delete game.adminBonus
+     delete game.lastClaim
+     delete game.lastReceipt
+     delete game.lastCost
      key=fresh
      headers={'X-Save':key}
      revision++
@@ -577,6 +592,7 @@ function start(level){
  breakSeries()
  s={...puzzle(level),orientation:0,bonusMs:0,spinBonus:0,points:s?.points||0,tempo:Array(81).fill(null),notes:Array(81).fill(0),
     playerName:s?.playerName||'',adminBonus:s?.adminBonus||0,restoreId:s?.restoreId||null,errors:0,
+    rewardSpent:s?.rewardSpent||0,lastCost:s?.lastCost||0,lastReceipt:s?.lastReceipt??null,undoReceipt:s?.undoReceipt??null,
     redeemed:s?.redeemed??{},lastClaim:s?.lastClaim??null,claimTimes:s?.claimTimes??[],
     prefs:s?.prefs||{...defaults},results:s?.results||emptyResults()}
  historyList=[]
@@ -589,7 +605,26 @@ function start(level){
  save()
 }
 // The round total includes these points, but the lifetime balance receives them immediately.
-const turnPrize=500, prizeWindow=10000
+let turnBonus=/*TURN_BONUS*/{points:10,limit:0}
+const prizeWindow=10000
+function turnPrize(){
+ const {points,limit}=turnBonus
+ return limit?Math.min(points,Math.max(0,limit-s.spinBonus)):points
+}
+function bonusDescription(){
+ const {points,limit}=turnBonus
+ if(!points)return 'Der Drehbonus ist ausgeschaltet. Das Spielfeld dreht sich im Drehmodus weiterhin.'
+ return 'Für das erste selbst gelöste neue Feld innerhalb von 10 Sekunden nach jeder Drehung erhältst du sofort '+pointText(points)+'.'+
+  (limit?' Pro Rätsel sind höchstens '+pointText(limit)+' möglich. '+(turnPrize()?'Noch verfügbar · '+pointText(limit-s.spinBonus):'Das Limit ist erreicht.'):'')
+}
+function updateTurnBonus(rule){
+ if(!rule||rule.points===turnBonus.points&&rule.limit===turnBonus.limit)return
+ turnBonus=rule
+ if(!turnPrize())clearBonus()
+ showTurnTime()
+ const description=$('bonusDescription')
+ if(description)description.textContent=bonusDescription()
+}
 const reduceMotion=matchMedia('(prefers-reduced-motion: reduce)')
 let bonusDeadline=null
 function bonusRemaining(){
@@ -603,11 +638,12 @@ function claimTurnBonus(n,assisted){
  if(!n||assisted||!s.prefs.spin||bonusDeadline===null||performance.now()>bonusDeadline)return false
  if(n!==s.answer[sel]||s.help.includes(sel)||s.tempo[sel]!=null)return false
  clearBonus()
- s.spinBonus+=turnPrize
- s.points+=turnPrize
- return true
+ const prize=turnPrize()
+ s.spinBonus+=prize
+ s.points+=prize
+ return prize
 }
-function celebrateTurn(){
+function celebrateTurn(amount){
  const source=fields[displayPosition(sel)].getBoundingClientRect()
  const board=$('board').getBoundingClientRect()
  const score=$('points').getBoundingClientRect()
@@ -617,7 +653,7 @@ function celebrateTurn(){
  const layer=document.createElement('div')
  layer.id='bonusFx'
  layer.setAttribute('role','status')
- layer.innerHTML='<div class="prize"><strong>+'+turnPrize+'</strong><span>'+icon('bolt')+' Drehbonus '+icon('bolt')+'</span></div>'
+ layer.innerHTML='<div class="prize"><strong>+'+amount+'</strong><span>'+icon('bolt')+' Drehbonus '+icon('bolt')+'</span></div>'
  const prize=layer.firstElementChild
  prize.style.left=cx+'px'
  prize.style.top=cy+'px'
@@ -731,7 +767,7 @@ function showTurnTime(){
   button.querySelector('svg').outerHTML=icon(active?'bolt':'rotate')
   button.title=active?'Zeit für den Drehbonus':'Zeit bis zur Drehung'
  }
- $('turnTime').textContent=active?'+'+turnPrize+' · '+seconds+' s':formatTime(seconds)
+ $('turnTime').textContent=active?'+'+turnPrize()+' · '+seconds+' s':formatTime(seconds)
  button.classList.toggle('soon',seconds<=(active?3:5))
 }
 function resumeTurn(){
@@ -762,7 +798,7 @@ function tickTurn(){
  s.orientation=(s.orientation+angle/90+4)%4
  const duration=reduceMotion.matches?0:460+Math.abs(angle)*1.6
  turnDeadline=performance.now()+turnDelay()
- bonusDeadline=performance.now()+duration+prizeWindow
+ bonusDeadline=turnPrize()?performance.now()+duration+prizeWindow:null
  draw()
  if(boardFocused)fields[displayPosition(sel)].focus({preventScroll:true})
  if(duration)animateTurn(angle,duration)
@@ -796,7 +832,7 @@ function spinOptions(){
   preferenceGroup('turnAngle',turnAngles.map(angle=>[String(angle),angle+'°']))+
   '<h3>Drehrichtung</h3>'+
   preferenceGroup('turnDirection',[['left','Links'],['right','Rechts'],['random','Zufällig']])+
-  '<p>Bei „Zufällig“ wird die Richtung vor jeder Drehung neu gewählt. Nur eine neue Zahl oder Farbe startet den Countdown neu.</p><p><strong>+500 Punkte</strong> für das erste selbst gelöste neue Feld innerhalb von 10 Sekunden nach jeder Drehung.</p></div>'
+  '<p>Bei „Zufällig“ wird die Richtung vor jeder Drehung neu gewählt. Nur eine neue Zahl oder Farbe startet den Countdown neu.</p><p id="bonusDescription">'+bonusDescription()+'</p></div>'
 }
 function formatTime(seconds){
  return [Math.floor(seconds/60),seconds%60].map(n=>String(n).padStart(2,'0')).join(':')
@@ -934,7 +970,7 @@ function put(n,assisted=false){
  }
  draw()
  save()
- if(wonBonus)celebrateTurn()
+ if(wonBonus)celebrateTurn(wonBonus)
 }
 function undo(){
  if(!historyList.length||s.done)return
@@ -952,16 +988,20 @@ function hint(){
  if(!s.help.includes(sel))s.help.push(sel)
  put(s.answer[sel],true)
 }
-// Earned rewards follow lifetime points. Only redemptions need to be stored.
+// Every reward draws from the same balance. Counts only describe past purchases.
 let rewards=/*REWARDS*/[]
+function clearLastClaim(){
+ s.lastClaim=s.lastReceipt=null
+ s.lastCost=0
+}
 function rewardState(reward,points=s.points){
- const earned=Math.floor(points/reward.step)
+ const available=Math.floor(points/reward.step)
  const used=s.redeemed[reward.id]??0
- const progress=points%reward.step
- return {earned,used,available:Math.max(0,earned-used),progress,missing:reward.step-progress}
+ const progress=Math.min(points,reward.step)
+ return {used,available,progress,missing:reward.step-progress}
 }
 function rewardCount(){
- return rewards.reduce((sum,reward)=>sum+rewardState(reward).available,0)
+ return rewards.filter(r=>s.points>=r.step).length
 }
 function updateGift(){
  const count=rewardCount()
@@ -979,19 +1019,20 @@ function rewardCard(reward){
  const {id,name,step}=reward
  const {used,available,progress,missing}=rewardState(reward)
  return '<section class="reward '+id+' '+iconClass(reward)+'">'+
-  '<div class="rewardTitle"><span class="stamp">'+icon(reward.icon)+'</span><div><strong>'+htmlText(name)+'</strong><small>Alle '+pointText(step)+'</small></div></div>'+
+  '<div class="rewardTitle"><span class="stamp">'+icon(reward.icon)+'</span><div><strong>'+htmlText(name)+'</strong><small>Preis · '+pointText(step)+'</small></div></div>'+
   '<div class="track"><div style="width:'+100*progress/step+'%"></div></div>'+
-  '<small>Noch '+pointText(missing)+' bis zur nächsten Belohnung</small>'+
-  (available||used?'<div class="balance"><span>'+available+' verfügbar'+(used?' · '+used+' eingelöst':'')+'</span>'+
+  '<small>'+(missing?'Noch '+pointText(missing)+' nötig':'Nach Einlösung bleiben '+pointText(s.points-step))+'</small>'+
+  (available||used?'<div class="balance"><span>'+available+'× möglich'+(used?' · '+used+' eingelöst':'')+'</span>'+
    (available?'<button data-claim="'+id+'" aria-label="'+htmlText(name)+' einlösen">Einlösen</button>':'')+'</div>':'')+
   '</section>'
 }
-function showRewards(){
+function showRewards(message=''){
  const count=rewardCount()
  popup('Belohnungen',
-  '<div class="rewardSummary">'+icon('gift')+'<strong>'+count+' verfügbar</strong><span>'+pointText(s.points)+'</span></div>'+
+  '<div class="rewardSummary">'+icon('gift')+'<strong>'+pointText(s.points)+'</strong><span>'+count+' zur Auswahl</span></div>'+
+  (message?'<p role="status">'+htmlText(message)+'</p>':'')+
   rewards.map(rewardCard).join('')+
-  '<p>Alle Belohnungen zählen parallel. Beim Einlösen behältst du deine Punkte.</p>'+
+  '<p>Jede Einlösung wird direkt von deinem Guthaben abgezogen.</p>'+
   (s.lastClaim?'<button class="reverse" onclick="confirmReward(s.lastClaim,true)">'+icon('undo')+' Letzte Einlösung rückgängig machen</button>':''))
  modal.querySelectorAll('[data-claim]').forEach(button=>{
   button.onclick=()=>confirmReward(button.dataset.claim,false)
@@ -1002,27 +1043,44 @@ function confirmReward(id,reverse){
  if(!reward)return
  const {available,used}=rewardState(reward)
  if(reverse?(!used||s.lastClaim!==id):!available)return
+ const cost=reverse?s.lastCost:reward.step
+ const balance=s.points
+ const next=balance+(reverse?cost:-cost)
  popup(reverse?'Einlösung aufheben?':'Jetzt einlösen?',
   '<div class="confirmReward '+id+' '+iconClass(reward)+'"><span class="stamp">'+icon(reward.icon)+'</span><strong>'+htmlText(reward.name)+'</strong></div>'+
-  '<p>'+(reverse?'Die Belohnung ist danach wieder verfügbar.':'Im Adminbereich startet eine Frist von 24 Stunden für diese Belohnung. Deine '+pointText(s.points)+' bleiben erhalten.')+'</p>'+
+  row('Guthaben',pointText(balance))+row(reverse?'Gutschrift':'Preis',(reverse?'+':'−')+pointText(cost))+row('Danach',pointText(next))+
+  '<p>'+(reverse?'Die offene Belohnung wird storniert.':'Nach der Einlösung hat der Admin 24 Stunden Zeit, die Belohnung zu erfüllen.')+'</p>'+
   (reward.icon==='gift'&&!reverse?'<p>Die App vermerkt nur die Einlösung. Sie kauft oder versendet nichts.</p>':'')+
-  '<button class="primary" id="acceptReward">'+(reverse?'Einlösung aufheben':'Als eingelöst markieren')+'</button>'+
+  '<button class="primary" id="acceptReward">'+(reverse?'Einlösung aufheben':'Jetzt einlösen')+'</button>'+
   '<button class="cancelReward" onclick="showRewards()">Abbrechen</button>',null)
- $('acceptReward').onclick=()=>{
-  if(!stillCurrent())return
+ const accept=$('acceptReward')
+ accept.onclick=()=>{
+  if(!accept.isConnected||accept.disabled||!stillCurrent())return
+  if(balance!==s.points||!rewards.includes(reward)||next<0||(reverse&&s.lastClaim!==id))return showRewards()
+  accept.disabled=true
+  pulseSequence++
+  s.points=next
+  s.rewardSpent+=reverse?-cost:cost
   s.redeemed[id]=used+(reverse?-1:1)
-  s.lastClaim=reverse?null:id
   // Keep the original time across offline saves and retries.
   const times=Array.isArray(s.claimTimes)?s.claimTimes:[]
   s.claimTimes=times.filter(t=>t.id!==id||t.index<=used-(reverse?1:0)).slice(-99)
-  if(!reverse)s.claimTimes.push({id,index:used+1,at:Date.now()})
-  updateGift()
+  if(reverse){
+   s.undoReceipt=s.lastReceipt
+   clearLastClaim()
+  }else{
+   s.lastClaim=id
+   s.lastCost=cost
+   s.lastReceipt=newKey()
+   s.claimTimes.push({id,index:used+1,at:Date.now(),cost,receipt:s.lastReceipt})
+  }
+  draw()
   save()
-  showRewards()
+  showRewards((reverse?'+':'−')+pointText(cost)+' · '+reward.name)
  }
 }
 function rewardNotice(previous){
- const unlocked=rewards.filter(r=>rewardState(r).earned>rewardState(r,previous).earned)
+ const unlocked=rewards.filter(r=>previous<r.step&&s.points>=r.step)
  if(!unlocked.length)return ''
  const text=unlocked.length===1?'Neue Belohnung freigeschaltet!':unlocked.length+' neue Belohnungen freigeschaltet!'
  return '<button class="option unlocked" onclick="showRewards()">'+icon('gift')+text+'</button>'
@@ -1037,7 +1095,7 @@ function finish(){
  const base=Math.max(0,100*(s.level+1)-10*s.help.length)
  const speed=tempoTotal()
  const total=base+speed+s.spinBonus
- const previous=s.points-s.spinBonus
+ const previous=Math.max(0,s.points-s.spinBonus)
  s.points+=base+speed
  const result=s.results[s.level]
  const record=result.best!==null && s.seconds<result.best
@@ -1073,18 +1131,19 @@ function choose(){
 }
 function confirmGame(level){
  if(s.done||(!s.help.length&&!s.notes.some(Boolean)&&s.grid.every((n,i)=>n===s.start[i])))return start(level)
- popup('Partie ersetzen?','<p>Deine Eingaben, Notizen und dein Tempobonus für dieses Rätsel gehen verloren. Deine bisherigen Gesamtpunkte bleiben erhalten.</p>'+
+ popup('Partie ersetzen?','<p>Deine Eingaben, Notizen und dein Tempobonus für dieses Rätsel gehen verloren. Dein Guthaben bleibt erhalten.</p>'+
   '<button class="option" onclick="start('+level+')">'+levels[level]+' starten</button>','Aktuelle Partie behalten')
 }
 function showTempo(){
  popup('Tempobonus','<p>Die erste richtige Eingabe startet die Serie. Für jedes weitere neu gelöste Feld zählt der Abstand zur letzten richtigen Eingabe.</p>'+
   tiers.map(([ms,n])=>row('Bis '+ms/1000+' Sekunden','+'+n+(n===1?' Punkt':' Punkte'))).join('')+
-  '<h3>Drehbonus</h3><p>Nach jeder Drehung hast du zehn Sekunden für ein neues richtiges Feld. Dafür erhältst du sofort 500 Punkte. Tipps und bereits gelöste Felder zählen nicht.</p>'+
+  '<h3>Drehbonus</h3><p id="bonusDescription">'+bonusDescription()+'</p>'+
   '<h3>Wann endet die Serie?</h3><p>Nach zehn Sekunden, bei Fehlern, Tipps, Löschen, Zurück und Pausen. Schon verdiente Bonuspunkte richtig belegter Felder bleiben erhalten.</p><p>Den Tempobonus gibt es beim Abschluss. Jedes Feld zählt nur einmal. Pro Tipp werden bis zu 10 Rätselpunkte abgezogen.</p>')
 }
 function stats(){
  const solved=s.results.reduce((n,r)=>n+r.solved,0)
- popup('Deine Statistik','<div class="tiles"><div><small>Gesamtpunkte</small><strong>'+s.points.toLocaleString('de-DE')+'</strong></div><div><small>Gelöst</small><strong>'+solved+'</strong></div></div>'+
+ popup('Deine Statistik','<div class="tiles"><div><small>Guthaben</small><strong>'+s.points.toLocaleString('de-DE')+'</strong></div><div><small>Gelöst</small><strong>'+solved+'</strong></div></div>'+
+  row('Gesammelt',pointText(s.points+s.rewardSpent))+row('Eingelöst',pointText(s.rewardSpent))+
   s.results.map((r,i)=>'<h3>'+levels[i]+' · '+r.solved+' gelöst</h3>'+row('Bestzeit',r.best===null?'–':formatTime(r.best))+row('Punkterekord',r.solved?r.high+' Pkt.':'–')).join('')+
   '<p style="margin-top:16px">Zeiten und Rekorde zählen ab dem Statistik-Update in diesem Browser. Frühere Punkte sind in der Gesamtsumme enthalten.</p>')
 }
@@ -1199,9 +1258,15 @@ async function pulse(leaving=false){
   const info=await response.json()
   if(seq!==pulseSequence||!stillCurrent())return
   if((s.restoreId||null)!==info.restoreId)return adminRestore()
+  updateTurnBonus(info.turnBonus)
   profileId=info.id
   if($('playerCode'))$('playerCode').textContent='Profil · '+profileId
-  if(JSON.stringify(rewards)!==JSON.stringify(info.catalog)){
+  const completed=!dirty&&s.lastReceipt&&info.lastReceipt===null
+  if(completed){
+   clearLastClaim()
+   save()
+  }
+  if(completed||JSON.stringify(rewards)!==JSON.stringify(info.catalog)){
    rewards=info.catalog
    updateGift()
    if(modal.open&&modal.querySelector('.rewardSummary,.confirmReward'))showRewards()
@@ -1212,6 +1277,7 @@ async function pulse(leaving=false){
    s.adminBonus=info.bonus
    draw()
    save()
+   if(modal.open&&modal.querySelector('.rewardSummary,.confirmReward'))showRewards()
    const notice=$('adminNotice')
    notice.textContent='+'+pointText(credit)+' vom Admin'
    notice.hidden=false

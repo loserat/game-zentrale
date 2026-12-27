@@ -5,11 +5,13 @@ const Duette=(()=>{
  const boost=pos=>pos===5||pos===17
  function fresh(kind,names,starter=0){
   const game={kind,players:names.map(name=>({name})),turn:starter,starter,moves:0,done:false,winner:null,last:null}
+  if(kind==='flotte')return {...game,fleets:[null,null],shots:[[],[]]}
   if(kind==='alien')return {...game,pieces:[[-1,-1,-1],[-1,-1,-1]],die:0}
   if(kind==='quadro')return {...game,board:Array(width*height).fill(0),win:[]}
   throw Error('Spiel fehlt')
  }
  function score(g,seat){
+  if(g.kind==='flotte')return g.shots[seat].filter(s=>s.sunk).length
   return g.kind==='alien'?g.pieces[seat].filter(x=>x===orbit).length:g.board.filter(v=>v===seat+1).length
  }
  function flight(g,index){

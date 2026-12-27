@@ -65,7 +65,7 @@ function create(dir,password){
           const record=players.get(id)
           if(cleanup.hidden(id))fail(410,'Profil entfernt.')
           if(record)cleanup.visit(id)
-          if(record)payout(res,id,Math.floor((record.lifetime??record.best)/50))
+          if(record)payout(res,id,Math.floor((record.lifetime??record.best)/50),{rounds:record.foodRounds,raw:record.lifetime??record.best})
           return json(record||null)
         }
         const {name,game,status,seq}=await body(req)
@@ -80,12 +80,13 @@ function create(dir,password){
         const restarted=old&&(game.turns<old.turns||game.points<old.points)
         const gain=Math.max(0,game.points-(restarted?0:old?.points||0))
         const lifetime=(previous?.lifetime??previous?.best??0)+gain
-        const record={lifetime,id:id.slice(0,20),name:name.trim(),game,status,at:Date.now(),seq,best:Math.max(game.points,previous?.best||0)}
+        const foodRounds=(previous?.foodRounds||0)+Number(game.done&&!old?.done)
+        const record={lifetime,foodRounds,id:id.slice(0,20),name:name.trim(),game,status,at:Date.now(),seq,best:Math.max(game.points,previous?.best||0)}
         const file=dir+'/'+id+'.json'
         fs.writeFileSync(file+'.tmp',JSON.stringify(record),{mode:0o600})
         fs.renameSync(file+'.tmp',file)
         players.set(id,record)
-        payout(res,id,Math.floor(record.lifetime/50))
+        payout(res,id,Math.floor(record.lifetime/50),{rounds:foodRounds,raw:record.lifetime})
         return json({best:record.best})
       }
       if(path==='/admin/api/login'&&post){

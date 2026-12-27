@@ -8,7 +8,7 @@ const assert=require('node:assert/strict')
 const {createHash}=require('node:crypto')
 const {createAdmin}=require('./admin')
 const hash=key=>createHash('sha256').update(key).digest('hex')
-const games=['sudoku','knueppel','blocksport','ponygotchi','kotzi','alien','quadro']
+const games=['sudoku','knueppel','blocksport','ponygotchi','kotzi','alien','quadro','flotte','bruno','paare','hirn']
 const password='private-only-for-tests'
 async function fixture(){
  const root=fs.mkdtempSync(path.join(os.tmpdir(),'zentrale-test-'))
@@ -29,9 +29,9 @@ async function fixture(){
  const {adopt}=require('../pets/pflege')
  put('/pets/'+id+'.json',adopt({name:'Stern',coat:'rose'},ago))
  put('/pets/kotzi/'+id+'.json',adopt({name:'Mochi',coat:'silver'},ago,'cat'))
- for(const kind of ['knueppel','alien','quadro']){
+ for(const kind of ['knueppel','alien','quadro','flotte','bruno','paare','hirn']){
   const names=['Sam','Jule']
-  const game=kind==='knueppel'?require('../knueppel/app/rules').fresh(names):require('../boards/app/rules').fresh(kind,names)
+  const game=kind==='hirn'?require('../hirnschmalz/game').fresh(names,require('../hirnschmalz/game').settings({mode:'duel'})):kind==='paare'?require('../boards/app/paare').fresh(names):kind==='bruno'?require('../boards/app/bruno').fresh(names):kind==='knueppel'?require('../knueppel/app/rules').fresh(names):require('../boards/app/rules').fresh(kind,names)
   const room={tokens:['first','second'],updated:ago,game,rev:3,again:[]}
   put('/'+kind+'/duell-ABCDEF.json',room)
   if(kind==='knueppel'){
@@ -56,10 +56,11 @@ async function fixture(){
  await listen(8099,require('../knueppel/server')(root+'/knueppel',root+'/password'))
  await listen(8101,require('../blocksport/server')(root+'/blocksport',password))
  await listen(8102,require('../pets/server')(root+'/pets',password))
- for(const [i,game] of ['alien','quadro'].entries())await listen(8103+i,require('../boards/server')(game,root+'/'+game,root+'/password'))
+ await listen(8108,require('../hirnschmalz/server')(root+'/hirn',password))
+ for(const [i,game] of ['alien','quadro','flotte','bruno','paare'].entries())await listen(8103+i,require('../boards/server')(game,root+'/'+game,root+'/password'))
  const proxy=createAdmin(()=>password,(url,opts)=>{
   const u=new URL(url)
-  const ports={sudoku:8098,knueppel:8099,blocksport:8101,ponygotchi:8102,alien:8103,quadro:8104}
+  const ports={sudoku:8098,knueppel:8099,blocksport:8101,ponygotchi:8102,alien:8103,quadro:8104,flotte:8105,bruno:8106,paare:8107,hirn:8108}
   return fetch(addresses[ports[u.hostname]]+u.pathname+u.search,opts)
  })
  await listen(8100,http.createServer(proxy))
@@ -70,7 +71,7 @@ async function fixture(){
  return {root,addresses,proxy,close,password,puzzle,key,owner,id}
 }
 module.exports=fixture
-if(require.main===module)test('Aufräumen · alle sieben Spiele, Schutz, Rücknahme, endgültige Löschung und alte Geräte',
+if(require.main===module)test('Aufräumen · alle elf Spiele, Schutz, Rücknahme, endgültige Löschung und alte Geräte',
  async t=>{
  const {root,addresses,close,key,owner,id,puzzle}=await fixture()
  t.after(close)

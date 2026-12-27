@@ -51,3 +51,50 @@ test('Game and live dashboard use the same nine colors in the same order', () =>
   assert.equal(new Set(colors).size, 9)
   assert.deepEqual(Array.from(game.palette, entry => entry[1]), colors)
 })
+
+test('Sudoku rewards share one balance, independent of redemption history', () => {
+  const {s, rewards, rewardCount, rewardState} = vm.runInNewContext([
+    'const s={points:4000,redeemed:{coffee:3}}',
+    section('let rewards=', 'function updateGift()'),
+    ';({s,rewards,rewardCount,rewardState})'
+  ].join('\n'))
+  const coffee = {id:'coffee',step:2000}
+  const movie = {id:'movie',step:4000}
+  rewards.push(coffee,movie)
+  assert.equal(rewardCount(),2)
+  assert.equal(rewardState(coffee).available,2)
+  s.points -= coffee.step
+  assert.equal(rewardCount(),1)
+  assert.equal(rewardState(coffee).available,1)
+  assert.equal(rewardState(movie).missing,2000)
+  s.points -= coffee.step
+  assert.equal(rewardCount(),0)
+})
+
+test('Drehbonus berücksichtigt Änderungen, Restbetrag, Abschaltung und bereits verdiente Punkte',()=>{
+ const state={prefs:{spin:true},points:1200,spinBonus:500,answer:[7],tempo:[null],help:[]}
+ const ctx=vm.runInNewContext([
+  section('let turnBonus=', 'function celebrateTurn('),
+  'let sel=0',
+  ';({award(n=7,assisted=false){bonusDeadline=100;return claimTurnBonus(n,assisted)},set:updateTurnBonus,next:turnPrize})'
+ ].join('\n'),{s:state,performance:{now:()=>1},matchMedia:()=>({}),showTurnTime:()=>{},$:()=>null})
+ ctx.set({points:25,limit:540})
+ assert.equal(ctx.award(4),false)
+ assert.equal(ctx.award(7,true),false)
+ state.tempo[0]=0
+ assert.equal(ctx.award(),false)
+ state.tempo[0]=null
+ assert.equal(ctx.award(),25)
+ assert.equal(ctx.next(),15)
+ assert.equal(ctx.award(),15)
+ assert.equal(ctx.next(),0)
+ assert.equal(ctx.award(),0)
+ assert.equal(state.spinBonus,540)
+ assert.equal(state.points,1240)
+ ctx.set({points:0,limit:0})
+ assert.equal(ctx.award(),0)
+ assert.equal(state.points,1240)
+ ctx.set({points:7,limit:0})
+ assert.equal(ctx.award(),7)
+ assert.equal(state.points,1247)
+})

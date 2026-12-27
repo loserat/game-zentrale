@@ -1,16 +1,16 @@
 'use strict'
-// Feed points travel between ports on the same host. Only a signed total and
-// an opaque source ID leave the game, never a seat token or save key.
+// Signed cumulative totals survive multiple rounds between visits to the shop.
 function foodReceipts(dir,kind){
  const file=dir+'/.pony-private.pem'
  if(!fs.existsSync(file))return ()=>{}
  const {createHash,createPrivateKey,sign}=require('node:crypto')
  const key=createPrivateKey(fs.readFileSync(file))
  const recent=new Map()
- return (res,source,points)=>{
-  if(!Number.isSafeInteger(points)||points<1)return
+ return (res,source,points,{rounds=0,wins=0,draws=0,solo=0,pairs=0,raw=0}={})=>{
+  const counts=[rounds,wins,draws,solo,pairs,raw]
+  if(![points,...counts].every(n=>Number.isSafeInteger(n)&&n>=0)||(!points&&!rounds&&!raw))return
   const id=createHash('sha256').update('futter-v1:'+kind+':'+source).digest('hex').slice(0,32)
-  const value=kind+'.'+id+'.'+points
+  const value=kind+'.'+id+'.'+points+'.v2_'+counts.join('_')
   const prev=recent.get(id)
   if(prev&&prev.value===value&&Date.now()-prev.at<30000){
    res.setHeader('Set-Cookie',prev.cookie)
@@ -34,6 +34,13 @@ const payout=foodReceipts(data,'sudoku')
 const catalogFile=data+'/belohnungen.json'
 const read=file=>JSON.parse(fs.readFileSync(file,'utf8'))
 let catalog=fs.existsSync(catalogFile)?read(catalogFile):defaults
+const turnBonusFile=data+'/drehbonus.json'
+function validTurnBonus(rule){
+ return Number.isInteger(rule?.points)&&rule.points>=0&&rule.points<=1000&&
+  Number.isInteger(rule.limit)&&rule.limit>=0&&rule.limit<=100000
+}
+let turnBonus=fs.existsSync(turnBonusFile)?read(turnBonusFile):{points:10,limit:0}
+if(!validTurnBonus(turnBonus))throw Error('Ungültiger Drehbonus in drehbonus.json')
 const sessions=new Map(), failures=new Map(), presence=new Map()
 const randomId=()=>crypto.randomBytes(24).toString('hex')
 const playerId=key=>crypto.createHash('sha256').update(key).digest('hex').slice(0,20)
@@ -43,6 +50,9 @@ const load=key=>fs.existsSync(fileFor(key))?read(fileFor(key)):null
 const validKey=key=>/^[a-f0-9]{32}$/.test(key)
 const allKeys=()=>fs.readdirSync(data).filter(f=>/^[a-f0-9]{32}\.json$/.test(f)).map(f=>f.slice(0,-5))
 const number=n=>Number.isSafeInteger(n)&&n>=0?n:0
+// Spendable Sudoku balance and lifetime earnings serve different purposes.
+const earned=game=>game.points+number(game.rewardSpent)
+const solvedCount=game=>[0,1,2].reduce((n,i)=>n+number(game?.results?.[i]?.solved),0)
 const clean=(value,max)=>typeof value==='string'?value.replace(/[<>\x00-\x1f]/g,'').trim().slice(0,max):''
 function write(file,value,mtime){
  fs.writeFileSync(file+'.tmp',JSON.stringify(value),{mode:0o600})
@@ -80,7 +90,7 @@ function player(key,game,detail=false){
  const prefs=game.prefs||{}
  const result={
   id,name:clean(game.playerName,30),status,live,hasSavedBoard,saved,seen:p?.seen||saved,
-  points:number(game.points),seconds:recent?p.seconds:number(game.seconds),level:game.level,
+  points:number(game.points),earned:earned(game),spent:number(game.rewardSpent),seconds:recent?p.seconds:number(game.seconds),level:game.level,
   solved:[0,1,2].reduce((sum,i)=>sum+number(game.results?.[i]?.solved),0),
   mode:prefs.variant==='colors'?'Farben':'Zahlen',done:game.done,
   filled:game.grid.filter(Boolean).length,clues:game.start.filter(Boolean).length
@@ -95,9 +105,10 @@ function player(key,game,detail=false){
  })
  result.rewards=catalog.map(r=>{
   const used=number(game.redeemed?.[r.id])
-  return {name:r.name,used,available:Math.max(0,Math.floor(game.points/r.step)-used)}
+  return {name:r.name,used,available:Math.floor(game.points/r.step)}
  })
  result.bonus=number(game.adminBonus)
+ result.spinBonus=number(game.spinBonus)
  result.backups=backups(key)
  if(live||hasSavedBoard){
   // Keep the live field exclusive to active players, even for older dashboards.
@@ -109,34 +120,80 @@ function player(key,game,detail=false){
  }
  return result
 }
-// Counts remain compatible with older clients. Keep the tasks in the same atomic
-// write as the save, but never accept their status from a player or a backup.
 const day=24*60*60*1000
+function wallet(game){
+ const {points,redeemed={},lastClaim=null,lastCost=0,rewardSpent=0,lastReceipt=null}=game
+ return {points,redeemed,lastClaim,lastCost,rewardSpent,lastReceipt}
+}
+// Claim counts travel with the offline puzzle. Only new indices create tasks.
+// Store the original price with each task so a catalog edit cannot change a refund.
 function reconcileClaims(game,current){
- const now=Date.now()
+ const now=Date.now(),total=earned(game)
+ if(!Number.isSafeInteger(total))deny(400,'Punktestand ungültig.')
  const times=Array.isArray(game.claimTimes)?game.claimTimes.slice(-100):[]
+ const requested=game.redeemed||{}
+ const modern=game.rewardSpent!==undefined
+ const undo=game.undoReceipt
  delete game.claimTimes
- let claims=current?.adminClaims||[]
- for(const reward of catalog){
-  const before=number(current?.redeemed?.[reward.id])
-  const after=number(game.redeemed?.[reward.id])
-  if(after===before)continue
-  if(after<before){
-   claims=claims.filter(c=>c.rewardId!==reward.id||c.index<=after||c.doneAt)
-   continue
-  }
-  // Old saves copied to a new device have counts but no new claims.
-  // Never iterate over an unbounded client-supplied count.
-  if(after>Math.floor(game.points/reward.step))continue
-  const entries=times.filter(t=>t?.id===reward.id)
-  for(let i=Math.max(before,after-100)+1;i<=after;i++){
-   const event=entries.find(t=>t.index===i)
-   if(!current&&!event)continue
-   const at=number(event?.at)&&event.at<=now?event.at:now
-   claims.push({id:randomId(),rewardId:reward.id,index:i,reward:reward.name,at,due:at+day,doneAt:null})
+ delete game.undoReceipt
+ const claims=[...(current?.adminClaims||[])]
+ const counts={...current?.redeemed}
+ let spent=number(current?.rewardSpent),last=current?.lastClaim||null
+ let receipt=current?.lastReceipt||null,cost=number(current?.lastCost)
+ // An offline cancellation may arrive together with a new purchase of the
+ // same reward. Process the matching receipt before comparing the counts.
+ if(receipt&&undo===receipt&&cost>0&&cost<=spent){
+  const index=claims.findIndex(c=>c.rewardId===last&&c.index===counts[last]&&!c.doneAt)
+  if(index>=0){
+   claims.splice(index,1)
+   spent-=cost
+   counts[last]--
+   last=receipt=null
+   cost=0
   }
  }
+ const pending=[]
+ for(const reward of catalog){
+  const before=number(counts[reward.id])
+  const after=number(requested[reward.id])
+  if(after<=before)continue
+  // An imported copy carries previous purchases but no new obligations.
+  const entries=times.filter(t=>t?.id===reward.id)
+  if(!current&&!entries.length){
+   counts[reward.id]=after
+   continue
+  }
+  if(after-before>100)continue
+  for(let i=before+1;i<=after;i++){
+   const event=entries.find(t=>t.index===i)
+   if(!current&&!event){counts[reward.id]=i;continue}
+   if(modern&&!event)break
+   const at=number(event?.at)&&event.at<=now?event.at:now
+   pending.push({reward,index:i,event,at})
+  }
+ }
+ if(!current){
+  const newCost=pending.reduce((n,p)=>n+number(p.event?.cost),0)
+  spent=Math.max(0,number(game.rewardSpent)-newCost)
+ }
+ pending.sort((a,b)=>a.at-b.at||times.indexOf(a.event)-times.indexOf(b.event))
+ for(const {reward,index,event,at} of pending){
+  if(number(counts[reward.id])+1!==index||spent+reward.step>total)continue
+  if(modern&&(event.cost!==reward.step||!validKey(event.receipt)))continue
+  cost=reward.step
+  spent+=cost
+  last=reward.id
+  receipt=modern?event.receipt:randomId().slice(0,32)
+  counts[last]=index
+  claims.push({id:randomId(),rewardId:last,index,reward:reward.name,cost,at,due:at+day,doneAt:null})
+ }
+ game.points=Math.max(0,total-spent)
+ game.rewardSpent=spent
+ game.lastClaim=last
+ game.lastCost=cost
+ game.lastReceipt=receipt
  game.adminClaims=claims
+ game.redeemed=counts
 }
 function players(){
  const list=[],claims=[]
@@ -152,7 +209,7 @@ function players(){
  }
  const open=claims.filter(c=>!c.doneAt).sort((a,b)=>a.due-b.due)
  const done=claims.filter(c=>c.doneAt).sort((a,b)=>b.doneAt-a.doneAt).slice(0,10)
- return {players:list,unreadable,catalog,claims:[...open,...done],serverTime:Date.now()}
+ return {players:list,unreadable,catalog,turnBonus,claims:[...open,...done],serverTime:Date.now()}
 }
 const deny=(code,message)=>{throw Object.assign(Error(message),{code})}
 async function body(req){
@@ -211,6 +268,15 @@ function admin(req,path,input){
  if(path==='/admin/api/logout'&&post){sessions.delete(token);return {ok:true}}
  if(path==='/admin/api/cleanup')return post?cleanup.change(input):cleanup.list()
  if(path==='/admin/api/players'&&!post)return players()
+ if(path==='/admin/api/turn-bonus'&&post){
+  if(!validTurnBonus(input))deny(400,'Bitte gib ganze Punkte innerhalb der Grenzen ein.')
+  if(input.previous?.points!==turnBonus.points||input.previous?.limit!==turnBonus.limit)
+   deny(409,'Der Drehbonus wurde inzwischen geändert. Bitte öffne die Einstellungen erneut.')
+  const updated={points:input.points,limit:input.limit}
+  write(turnBonusFile,updated)
+  turnBonus=updated
+  return {turnBonus}
+ }
  if(path==='/admin/api/rewards'&&post){
   const name=clean(input.name,60)
   if(!name||!Number.isSafeInteger(input.step)||input.step<1||input.step>1e9)deny(400,'Bitte Name und gültige Punktzahl angeben.')
@@ -235,6 +301,10 @@ function admin(req,path,input){
   if(!claim)deny(404,'Einlösung ist nicht mehr offen. Bitte aktualisieren.')
   if(!claim.doneAt){
    claim.doneAt=now
+   if(claim.rewardId===game.lastClaim&&claim.index===game.redeemed?.[game.lastClaim]){
+    game.lastClaim=game.lastReceipt=null
+    game.lastCost=0
+   }
    const file=fileFor(key)
    write(file,game,fs.statSync(file).mtime)
   }
@@ -244,7 +314,7 @@ function admin(req,path,input){
   archive(key,game,'Manuell')
  }else if(match[2]==='bonus'){
   const n=input.points
-  if(!Number.isSafeInteger(n)||n<1||n>1000000||!Number.isSafeInteger(game.points+n))deny(400,'Bitte 1 bis 1.000.000 Punkte angeben.')
+  if(!Number.isSafeInteger(n)||n<1||n>1000000||!Number.isSafeInteger(earned(game)+n))deny(400,'Bitte 1 bis 1.000.000 Punkte angeben.')
   if(input.previous!==number(game.adminBonus))deny(409,'Punktestand wurde geändert. Bitte erneut prüfen.')
   archive(key,game,'Vor Bonus')
   game.points+=n
@@ -259,11 +329,13 @@ function admin(req,path,input){
   archive(key,game,'Vor Wiederherstellung')
   // Restoring a puzzle must not recreate, cancel or complete actual promises.
   restored.adminClaims=game.adminClaims||[]
-  if(restored.adminClaims.length){
-   restored.redeemed=game.redeemed
-   restored.lastClaim=game.lastClaim
-  }
+  const balance=Math.max(0,earned(restored)-number(game.rewardSpent))
+  Object.assign(restored,wallet(game),{points:balance})
+  delete restored.claimTimes
+  delete restored.undoReceipt
   restored.foodSource=game.foodSource||playerId(key)
+  restored.foodRounds=game.foodRounds||0
+  restored.foodSolved=Math.max(game.foodSolved||0,solvedCount(game),solvedCount(restored))
   restored.restoreId=randomId()
   write(fileFor(key),restored)
   presence.delete(key)
@@ -284,6 +356,7 @@ const server=http.createServer(async(req,res)=>{
    res.setHeader('Content-Type','text/html; charset=utf-8')
    let html=fs.readFileSync(__dirname+(path==='/'?'/index.html':'/admin.html'),'utf8')
    if(path==='/'){
+    html=html.replace('/*TURN_BONUS*/{points:10,limit:0}',JSON.stringify({points:turnBonus.points,limit:turnBonus.limit}))
     html=html.replace('/*REWARDS*/[]',()=>JSON.stringify(catalog).replaceAll('<','\\u003c'))
    }else{
     const nonce=randomId()
@@ -306,8 +379,8 @@ const server=http.createServer(async(req,res)=>{
    if(!game)return reply(404)
    const status=['playing','paused','done','offline'].includes(report.status)?report.status:'offline'
    presence.set(key,{seen:Date.now(),status,share:report.share===true,selected:number(report.selected),seconds:number(report.seconds)})
-   payout(res,game.foodSource||playerId(key),Math.floor(game.points/10))
-   return reply(200,{id:playerId(key).slice(0,6),catalog,restoreId:game.restoreId||null,bonus:number(game.adminBonus)})
+   payout(res,game.foodSource||playerId(key),Math.floor(earned(game)/10),{rounds:game.foodRounds,raw:earned(game)})
+   return reply(200,{id:playerId(key).slice(0,6),catalog,turnBonus,lastReceipt:game.lastReceipt||null,restoreId:game.restoreId||null,bonus:number(game.adminBonus)})
   }
   if(path!=='/save')return reply(405)
   if(cleanup.hidden(key))return reply(410)
@@ -317,7 +390,7 @@ const server=http.createServer(async(req,res)=>{
     cleanup.visit(key)
     delete game.adminClaims
     game.foodSource=game.foodSource||playerId(key)
-    payout(res,game.foodSource,Math.floor(game.points/10))
+    payout(res,game.foodSource,Math.floor(earned(game)/10),{rounds:game.foodRounds,raw:earned(game)})
    }
    return reply(200,game)
   }
@@ -334,9 +407,21 @@ const server=http.createServer(async(req,res)=>{
   game.playerName=clean(game.playerName??current?.playerName,30)
   // A copy restored via the private code keeps its original points identity.
   game.foodSource=current?.foodSource||(!current&&/^[a-f0-9]{20}$/.test(game.foodSource)?game.foodSource:playerId(key))
+  const previousSolved=current?.foodSolved??solvedCount(current)
+  game.foodSolved=Math.max(previousSolved,solvedCount(game))
+  game.foodRounds=(current?.foodRounds||0)+Number(game.done&&game.foodSolved>previousSolved&&(current!=null||game.foodSource===playerId(key)))
+  const modern=game.rewardSpent!==undefined
+  const submitted=wallet(game)
   reconcileClaims(game,current)
   write(fileFor(key),game)
-  payout(res,game.foodSource,Math.floor(game.points/10))
+  payout(res,game.foodSource,Math.floor(earned(game)/10),{rounds:game.foodRounds,raw:earned(game)})
+  // A stale price or an already fulfilled task must not replace the puzzle.
+  const actual=wallet(game)
+  if(modern&&(submitted.rewardSpent!==actual.rewardSpent||submitted.lastReceipt!==actual.lastReceipt||
+     submitted.lastClaim!==actual.lastClaim||submitted.lastCost!==actual.lastCost||
+     catalog.some(({id})=>number(submitted.redeemed[id])!==number(actual.redeemed[id])))){
+   return reply(200,{wallet:actual,bonus:credit})
+  }
   return reply(204)
  }catch(err){
   if(Number.isInteger(err.code))return reply(err.code,{error:err.message})

@@ -111,6 +111,12 @@ dialog .cancel{width:100%;margin-top:8px;background:transparent}
  #claims .claim>div{flex-basis:100%}
  #claims [data-due]{font-size:14px;padding:8px}
 }
+
+.prizes{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:5px;margin-top:8px}
+.prizes button{padding:5px 0;min-height:42px}
+.prizes [aria-pressed=true]{color:#fff;background:#6840ce}
+#turnPreview{padding:12px;border-radius:12px;font-weight:650;color:var(--purple,var(--accent));background:var(--lav,var(--glow))}
+#turnBonus{margin:0 0 12px;width:100%}
 </style>
 </head>
 <body>
@@ -131,7 +137,7 @@ dialog .cancel{width:100%;margin-top:8px;background:transparent}
 <p class="error" id="error" role="alert"></p>
 <section class="card" id="claims" aria-label="Eingelöste Belohnungen" hidden></section>
 <div id="players" class="columns">
-<section class="card"><div id="overview"></div>
+<section class="card"><button id="turnBonus" disabled>Drehbonus</button><div id="overview"></div>
 <div class="filters"><input type="search" id="search" aria-label="Spieler suchen" placeholder="Name oder Profil-ID"><select id="filter" aria-label="Spielerauswahl">
 <option value="current">Aktive &amp; benannte</option><option value="online">Gerade online</option><option value="named">Mit Namen</option><option value="all">Alle inkl. Gäste</option>
 </select></div>
@@ -140,7 +146,7 @@ dialog .cancel{width:100%;margin-top:8px;background:transparent}
 </div>
 <section class="card" id="rewards" hidden>
 <div class="between"><h2>Belohnungen</h2><button id="add">Hinzufügen</button></div>
-<p>Jede Belohnung wiederholt sich beim nächsten Vielfachen ihrer Punktzahl.</p><div id="catalog"></div></section>
+<p>Jede Einlösung senkt das gemeinsame Guthaben für Belohnungen.</p><div id="catalog"></div></section>
 </main></div>
 <dialog id="dialog"><form id="action"><div id="formBody"></div><p id="actionError" class="error"></p>
 <button id="accept" class="primary"></button><button type="button" class="cancel" id="cancel">Abbrechen</button></form></dialog>
@@ -193,7 +199,7 @@ function showClaims(result){
  if(box.querySelector('h2')&&JSON.stringify(next)===JSON.stringify(claims)){tickClaims();return}
  claims=next
  const expanded=box.querySelector('details[open]')
- const label=c=>'<strong>'+esc(c.reward)+'</strong> für '+esc(c.player)
+ const label=c=>'<strong>'+esc(c.reward)+'</strong> für '+esc(c.player)+(c.cost?' · '+esc(c.cost)+' Pkt.':'')
  box.innerHTML='<h2>Belohnungen · '+(pending.length?pending.length+' offen':'Keine offen')+'</h2>'+
   pending.map(c=>'<div class="claim"><div>'+label(c)+'<small>Eingelöst am '+stamp(c.at)+' · Fällig bis '+stamp(c.due)+'</small></div>'+
   '<b data-due="'+c.due+'"></b><button data-complete="'+esc(c.id)+'">Erledigt</button></div>').join('')+
@@ -260,13 +266,13 @@ function showList(){
   return mode==='online'?online(p):mode==='named'?!!p.name:mode==='all'||p.name||p.hasSavedBoard||p.status!=='offline'
  })
  const rank=tab==='rankTab'
- list.sort((a,b)=>rank?b.points-a.points:priority(b)-priority(a)||b.seen-a.seen)
+ list.sort((a,b)=>rank?(b.earned??b.points)-(a.earned??a.points):priority(b)-priority(a)||b.seen-a.seen)
  function priority(p){return p.live?5:p.status==='playing'?4:online(p)?3:p.status==='recent'?2:p.name?1:0}
  if(!list.some(p=>p.id===selected)){selected=list[0]?.id||null;detail=null}
  $('list').innerHTML=list.map((p,i)=>'<button class="person" data-person="'+p.id+'" aria-pressed="'+(p.id===selected)+'">'+
  (rank?'<span class="avatar">'+(i+1)+'</span>':avatar(p))+
  '<span><strong>'+title(p)+'</strong><small>'+names[p.level]+' · '+p.mode+' · '+duration(p.seconds)+'</small></span>'+
- '<span class="right">'+num(p.points)+' Pkt.'+status(p)+'</span></button>').join('')||
+ '<span class="right">'+num(rank?p.earned??p.points:p.points)+(rank?' gesamt':' Pkt.')+status(p)+'</span></button>').join('')||
  '<div class="empty"><h3>Keine passenden Profile</h3><p>Nach dem Neuladen des Spiels kann jeder einen Namen eintragen. Frühere Spielstände findest du unter „Alle inkl. Gäste“.</p></div>'
 }
 function boardHTML(p){
@@ -291,17 +297,50 @@ function showDetail(){
  const spin=p.spin?p.spin.angle+'° · '+({left:'links',right:'rechts',random:'zufällig'}[p.spin.direction]||'rechts')+' · '+p.spin.seconds+' s':'Aus'
  const percent=Math.round(100*(p.filled-p.clues)/Math.max(1,81-p.clues))
  $('detail').innerHTML='<div class="between"><div class="flex">'+avatar(p)+'<div><h2>'+title(p)+'</h2><small>Profil · '+p.id.slice(0,6)+'</small></div></div>'+status(p)+'</div>'+
- '<div class="kpis">'+[[num(p.points),'Punkte'],[duration(p.seconds),'Spielzeit'],[p.solved,'Gelöst']].map(([n,label])=>'<div><b>'+n+'</b><small>'+label+'</small></div>').join('')+'</div>'+
+ '<div class="kpis">'+[[num(p.points),'Guthaben'],[duration(p.seconds),'Spielzeit'],[p.solved,'Gelöst']].map(([n,label])=>'<div><b>'+n+'</b><small>'+label+'</small></div>').join('')+'</div>'+
  row(names[p.level]+' · '+p.mode,(p.filled-p.clues)+' / '+(81-p.clues)+' ausgefüllt')+'<div class="track"><div style="width:'+Math.max(0,percent)+'%"></div></div>'+
  '<small>Zuletzt gespeichert am '+stamp(p.saved)+'</small>'+boardHTML(p)+
  '<div class="buttons"><button data-act="bonus" class="primary">+ Bonus</button><button data-act="backup">Jetzt sichern</button></div>'+
- '<div class="section"><h3>Aktuelle Partie</h3>'+row('Fehler seit dem Update',p.errors??'–')+row('Tipps',p.hints)+row('Drehmodus',spin)+row('Adminbonus gesamt',num(p.bonus)+' Pkt.')+'</div>'+
+ '<div class="section"><h3>Aktuelle Partie</h3>'+row('Fehler seit dem Update',p.errors??'–')+row('Tipps',p.hints)+row('Drehmodus',spin)+row('Drehbonus im Rätsel',num(p.spinBonus||0)+' Pkt.')+row('Adminbonus gesamt',num(p.bonus)+' Pkt.')+'</div>'+
  '<div class="section"><h3>Statistik</h3>'+p.stats.map((r,i)=>row(names[i]+' · '+r.solved+' gelöst',r.best===null?'–':duration(r.best)+' · '+num(r.high)+' Pkt.')).join('')+'</div>'+
- '<div class="section"><h3>Belohnungen</h3><small>Verfügbar / eingelöst</small>'+p.rewards.map(r=>row(esc(r.name),r.available+' / '+r.used)).join('')+'</div>'+
+ '<div class="section"><h3>Belohnungen</h3>'+row('Gesammelt',(p.earned??p.points)+' Pkt.')+row('Eingelöst',(p.spent??0)+' Pkt.')+'<small>Mit Guthaben möglich / bisher eingelöst</small>'+p.rewards.map(r=>row(esc(r.name),r.available+' / '+r.used)).join('')+'</div>'+
  '<div class="section"><h3>Sicherungen</h3>'+(p.backups.map(b=>'<div class="row"><span>'+stamp(b.at)+' · '+b.reason+'<br><small>'+num(b.points)+' Punkte · '+b.filled+' Felder</small></span><button data-restore="'+b.id+'">Laden</button></div>').join('')||'<p>Noch keine persönliche Sicherung angelegt.</p>')+'</div>'
 }
+function showTurnBonus(rule){
+ const button=$('turnBonus')
+ button.disabled=!rule
+ button.textContent='Drehbonus'+(rule?' · '+(rule.points?'+'+rule.points:'Aus'):'')
+}
+function editTurnBonus(previous){
+ if(!previous)return
+ ask('Drehbonus','<p>Für alle Sudoku-Profile. Der Bonus gilt für das erste neue, selbst gelöste Feld in den 10 Sekunden nach einer Drehung.</p>'+
+  '<label for="turnPoints">Punkte je Treffer · 0 schaltet den Bonus aus</label>'+
+  '<input type="number" id="turnPoints" inputmode="numeric" min="0" max="1000" required value="'+previous.points+'">'+
+  '<div class="prizes">'+[0,10,25,50,100].map(n=>'<button type="button" data-prize="'+n+'">'+(n||'Aus')+'</button>').join('')+'</div>'+
+  '<label for="turnLimit">Höchstens pro Rätsel · 0 für unbegrenzt</label>'+
+  '<input type="number" id="turnLimit" inputmode="numeric" min="0" max="100000" required value="'+previous.limit+'">'+
+  '<p id="turnPreview" role="status"></p><small>Bisherige Punkte bleiben erhalten. Sie zählen im laufenden Rätsel bereits zum Limit.</small>',
+  'Speichern',async()=>{
+   const points=$('turnPoints').valueAsNumber,limit=$('turnLimit').valueAsNumber
+   await request('turn-bonus',{points,limit,previous})
+   return points?'Drehbonus gespeichert':'Drehbonus ausgeschaltet'
+  })
+ const points=$('turnPoints'),limit=$('turnLimit')
+ const buttons=document.querySelectorAll('[data-prize]')
+ function preview(){
+  const n=points.valueAsNumber,max=limit.valueAsNumber
+  for(const b of buttons)b.setAttribute('aria-pressed',String(n===Number(b.dataset.prize)))
+  $('turnPreview').textContent=!points.validity.valid||!limit.validity.valid?'Bitte ganze Werte im erlaubten Bereich eintragen.':
+   n?'Bei 10 Treffern in einem neuen Rätsel gibt es '+Math.min(10*n,max||Infinity).toLocaleString('de-DE')+' Punkte.':'Der Drehmodus bleibt spielbar, ohne Zusatzpunkte.'
+ }
+ for(const b of buttons)b.onclick=()=>{points.value=b.dataset.prize;preview()}
+ points.oninput=limit.oninput=preview
+ preview()
+}
+$('turnBonus').onclick=()=>editTurnBonus(data.turnBonus)
 function showCatalog(){
- $('catalog').innerHTML=data.catalog.map(r=>'<div class="row"><span><strong>'+esc(r.name)+'</strong><small>Alle '+num(r.step)+' Punkte</small></span><button data-edit="'+r.id+'">Bearbeiten</button></div>').join('')
+ showTurnBonus(data.turnBonus)
+ $('catalog').innerHTML=data.catalog.map(r=>'<div class="row"><span><strong>'+esc(r.name)+'</strong><small>Preis · '+num(r.step)+' Punkte</small></span><button data-edit="'+r.id+'">Bearbeiten</button></div>').join('')
 }
 async function loadDetail(){
  const id=selected,session=token
@@ -391,7 +430,7 @@ $('detail').onclick=async e=>{
  }
 }
 function editReward(r){
- ask(r?'Belohnung bearbeiten':'Neue Belohnung','<p>Gilt für alle Profile, auch für schon gesammelte Punkte. Bisherige Einlösungen bleiben gezählt.</p><label>Name<input id="rewardName" maxlength="60" required></label><label>Punkte pro Belohnung<input id="step" inputmode="numeric" type="number" min="1" max="1000000000" required></label>','Speichern',async()=>{
+ ask(r?'Belohnung bearbeiten':'Neue Belohnung','<p>Neue Preise gelten für künftige Einlösungen aller Profile.</p><label>Name<input id="rewardName" maxlength="60" required></label><label>Punkte pro Belohnung<input id="step" inputmode="numeric" type="number" min="1" max="1000000000" required></label>','Speichern',async()=>{
   await request('rewards',{name:$('rewardName').value,id:r?.id,step:Number($('step').value)})
   return 'Belohnung gespeichert'
  })

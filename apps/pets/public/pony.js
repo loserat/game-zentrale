@@ -160,7 +160,7 @@ function greeting(){
 }
 function resetScene(){
  clearTimeout(animation)
- scene.classList.remove('happy','eating','playing')
+ scene.classList.remove('happy','eating','playing','wave','bow','dance')
  $('prop').replaceChildren()
 }
 function heart(x=.45,y=.42){
@@ -172,9 +172,29 @@ function heart(x=.45,y=.42){
  setTimeout(()=>i.remove(),1500)
 }
 const snacks=cat?{kibble:['Knusper',20],meal:['Menü',32],treat:['Leckerli',15],fish:['Fisch',25]}:{apple:['Apfel',20],carrot:['Karotte',15],cucumber:['Gurke',25],hay:['Heu',32]}
+const tricks={
+ wave:[cat?'Pfötchen':'Hufgruß','heart','+4 Freude beim Streicheln',cat?'Gib mir fünf{du}!':'Huf drauf{du}!'],
+ bow:[cat?'Katzenknicks':'Verbeugung',cat?'fish':'apple','+4 Sättigung pro Futter','Tadaa! Nur für dich{du}!'],
+ dance:[cat?'Pfotentanz':'Wiesentanz','ball','Spielen kostet nur 10 Energie','Tanz mit mir{du}!']
+}
 function react(act,local=true){
  resetScene()
  if(pony.remaining&&act!=='nap'){say(greeting());return}
+ if(act==='train'||act==='show'){
+  const id=pony.lastSkill,n=pony.lessons[id]
+  const line=act==='show'?tricks[id][3]:n===3?'Ich kann’s! Danke{du}!':n===2?'Fast geschafft{du}!':'Übst du noch mal mit mir{du}?'
+  say(local?line:address(line,''),local)
+  void scene.offsetWidth
+  scene.classList.add(id)
+  if(n===3){heart(.29,.5);heart(.63,.39);heart(.73,.58)}
+  if(local&&n<3){
+   $('practice').hidden=false
+   $('practice').textContent='Weiter üben · '+n+'/3'
+   $('practice').onclick=()=>lesson(id)
+  }
+  animation=setTimeout(resetScene,1750)
+  return
+ }
  const options=lines[act]
  const count=act==='pet'?pony.pets:act==='play'?pony.games:pony.feeds
  const line=options[Math.max(0,count-1)%options.length]
@@ -213,6 +233,7 @@ function draw(){
  $('ponyName').textContent=pony.name
  $('level').textContent='Freundschaft · Stufe '+pony.level
  $('bond').textContent=pony.bond%12+' / 12'
+ drawFriendship()
  for(const id of Object.keys(meters)){
   const box=document.querySelector('.meter.'+id)
   box.querySelector('span').textContent=pony[id]+' %'
@@ -230,6 +251,7 @@ function coat(value){
 for(const b of $('coats').children)b.onclick=()=>coat(b.dataset.coat)
 function form(edit=false){
  if(busy)return
+ $('practice').hidden=true
  resetScene()
  editing=edit
  $('error').textContent=''
@@ -267,6 +289,8 @@ async function request(id,input){
 async function apply(id,input){
  if(busy)return
  busy=true
+ const previous=id===key?pony:null
+ $('practice').hidden=true
  $('error').textContent=''
  $('confirm').disabled=true
  $('saved').textContent='Speichere …'
@@ -275,7 +299,14 @@ async function apply(id,input){
   key=id;pony=data[species];wallet=data.wallet
   remember();draw()
   if(data.text)say(data.text.replace('Danke, ich','Danke{du}! Ich'),true)
-  else if(input)react(input.action)
+  else if(input?.action==='claim')say(pony.reward==='mine'?'Danke für die tolle Pflege{du}!':'Schau in unsere Freundschaft.',true)
+  else if(input){
+   react(input.action)
+   if(previous&&pony.reward==='mine'&&(previous.reward!=='mine'||previous.daily.day!==pony.daily.day)){
+    say('Danke{du}! Heute gibt’s '+pony.bonus+' Futterpunkte!',true)
+    heart(.65,.46)
+   }else if(previous&&pony.level>previous.level)say('Juhu, Stufe '+pony.level+'! Danke{du}!',true)
+  }
   else say(greeting())
  }catch(e){
   $('error').textContent=e.name==='Error'?e.message:'Keine Verbindung. Bitte erneut versuchen.'
@@ -292,7 +323,7 @@ async function sync(){
   pony=data[species];wallet=data.wallet
   draw()
   if(before.name!==pony.name)remember()
-  if(before.version<pony.version)react(pony.last,false)
+  if(before.version<pony.version){$('practice').hidden=true;react(pony.last,false)}
   else if(before.remaining&&!pony.remaining)say('Ich bin wieder wach!')
  }catch(err){
   if(err.status===410&&!busy&&before===pony){
@@ -342,13 +373,91 @@ function modal(title,html=''){
 }
 $('close').onclick=()=>dialog.close()
 dialog.onclick=e=>{if(e.target===dialog)dialog.close()}
+const days=n=>n+(n===1?' Tag':' Tage')
+const taskLabels={feed:'Füttern',pet:'Streicheln',play:'Spielen'}
+function lesson(skill){
+ if(busy||!pony||$('care').hidden)return
+ dialog.close()
+ apply(key,{action:pony.lessons[skill]===3?'show':'train',skill})
+}
+function drawFriendship(){
+ const {daily:d,level,lessons,bonus,reward}=pony
+ const learned=Object.values(lessons).filter(n=>n===3).length
+ const state={mine:'+'+bonus+' FP',pending:'Bonus abholen',limit:'Tageslimit',shared:'Bonus vergeben',offline:'Konto fehlt'}
+ $('series').textContent='🔥 '+days(d.streak)+' · '+(state[reward]||d.tasks.length+'/3 heute')
+ $('tricks').textContent='Tricks '+learned+'/3'
+ if(!dialog.open||!$('journal'))return
+ const title=['Neugierig','Gute Freunde','Bestes Team','Unzertrennlich'][Math.min(3,level-1)]
+ const extra=Math.min(level-1,5)+(lessons.wave===3?4:0)
+ const status={
+  mine:'✓ '+bonus+' FP auf deinem Futterkonto',
+  shared:'✓ Der Bonus ging an die andere Person.',
+  limit:'Du hast den Bonus für '+plural+' heute schon.',
+  offline:'Aktiviere den Browserspeicher für den Bonus.',
+  pending:'Dein Bonus wartet auf dich.'
+ }
+ $('rank').textContent=title+' · Stufe '+level
+ $('heartCount').textContent=pony.bond%12+' / 12'
+ $('heartBar').value=pony.bond%12
+ $('benefit').textContent='Streicheln +'+(12+extra)+' Freude · Heute '+d.hearts+'/12 Herzen'
+ $('streak').textContent=days(d.streak)+' in Folge'
+ $('record').textContent='Rekord '+days(d.best)
+ $('dailyStatus').textContent=status[reward]||'Alle drei erledigen für +'+bonus+' Futterpunkte'
+ $('careRate').textContent=careRate(pony.rate)
+ $('claim').hidden=reward!=='pending'
+ for(const [id,label] of Object.entries(taskLabels)){
+  const b=$('task-'+id),done=d.tasks.includes(id)
+  b.disabled=done
+  b.textContent=(done?'✓ ':'')+label
+ }
+ $('cost').textContent=pony.remaining?'Erst aufwachen, dann üben.':'3 Übungen pro Trick · je 5 Energie'
+ for(const [id,[name,,effect]] of Object.entries(tricks)){
+  const b=$('lesson-'+id),n=lessons[id]||0,required=pony.skills[id]
+  const learned=n===3,locked=!learned&&level<required
+  b.disabled=locked||!!pony.remaining
+  b.textContent=locked?'Stufe '+required:learned?'Zeigen':'Üben'
+  b.setAttribute('aria-label',name+' · '+b.textContent)
+  b.parentElement.classList.toggle('learned',learned)
+  $('count-'+id).textContent=learned?'✓':n+'/3'
+  $('effect-'+id).textContent=effect
+ }
+}
+$('friendship').onclick=()=>{
+ if(!pony||busy)return
+ modal('Freundschaft','<div id="journal">'+
+  '<div class="rankCard"><div class="row"><b id="rank"></b><span id="heartCount"></span></div>'+
+  '<progress id="heartBar" max="12" aria-label="Herzen bis zur nächsten Stufe"></progress><small id="benefit"></small></div>'+
+  '<div class="row seriesRow"><b>🔥 <span id="streak"></span></b><small id="record"></small></div>'+
+  '<div class="dailyTasks">'+Object.keys(taskLabels).map(id=>'<button id="task-'+id+'"></button>').join('')+'</div>'+
+  '<small id="dailyStatus"></small><button class="option" id="claim" hidden>Bonus abholen</button>'+
+  '<h3>Trickschule</h3><small id="cost"></small>'+
+  Object.entries(tricks).map(([id,[name,art]])=>'<div class="lesson">'+icon(art)+'<div><b>'+name+' <span id="count-'+id+'"></span></b><small id="effect-'+id+'"></small></div><button id="lesson-'+id+'"></button></div>').join('')+
+  '<details><summary>Wie funktioniert das?</summary>'+
+  '<p>Jeden Tag füttern, streicheln und spielen. <span id="careRate"></span>. Ein verpasster Tag beendet die Serie. Ein neuer Tag beginnt um Mitternacht in Berlin.</p>'+
+  '<p>Der Bonus geht an die Person, die die letzte Aufgabe erledigt. Er zählt einmal pro Tier und höchstens einmal je Tierart und Futterkonto am Tag.</p>'+
+  '<p>Streicheln gibt 1 Herz, Füttern 2 und Spielen 3. Pro Tag sind 12 Herzen möglich. Je 12 Herzen steigt eure Stufe. Streicheln bringt mit jeder Stufe 1 Freude mehr, bis zu 5 extra.</p>'+
+  '<p>Ein ganzer Tag ohne Pflege ist für die Herzen frei. Jeder weitere ausgelassene Tag kostet 2 Herzen. Gelernte Tricks und ihre Vorteile bleiben für immer. Zeigen ist kostenlos.</p></details></div>')
+ for(const id of Object.keys(tricks))$('lesson-'+id).onclick=()=>lesson(id)
+ for(const id of Object.keys(taskLabels))$('task-'+id).onclick=()=>{
+  dialog.close()
+  if(id==='feed')openShop()
+  else act(id)
+ }
+ $('claim').onclick=()=>{dialog.close();apply(key,{action:'claim'})}
+ drawFriendship()
+}
 const offers=cat?{treat:'Leckerli',fish:'Fisch'}:{carrot:'Karotte',cucumber:'Gurke'}
-const sources={
- sudoku:['Sudoku Twist','10 Punkte = 1 FP'],
- blocksport:['Blocksport','50 Punkte = 1 FP'],
- knueppel:['Knüppel','5 Punkte am WLAN-Tisch = 1 FP'],
- alien:['Alien ärgert sich','Sieg 30 FP · Niederlage 10 FP'],
- quadro:['quadro4quatschi','Sieg 30 · Remis 20 · Niederlage 10 FP']
+const sources={pflege:'Pflegeserie',hirn:'Hirnschmalz',sudoku:'Sudoku Twist',blocksport:'Blocksport',knueppel:'Knüppel',alien:'Alien ärgert sich',quadro:'quadro4quatschi',flotte:'Flottenfunk',paare:'Paaradies',bruno:'Bruno'}
+function careRate(r){
+ return r.first+' FP · ab Tag 3 je '+r.third+' FP · ab Tag 7 je '+r.seventh+' FP'+(r.bonus?' · Jeder '+r.every+'. Tag in Folge +'+r.bonus+' FP':'')
+}
+function rateText(id){
+ if(id==='pflege')return ['ponygotchi','kotzi'].map(k=>(k==='kotzi'?'Katze · ':'Pony · ')+careRate(wallet.rates[k])).join(' / ')
+ const r=wallet.rates[id],{rounds=0,extra=0}=wallet.played[id]||{}
+ if(id==='hirn')return r.round+' FP je Runde · Sieg +'+r.win+' · Rekord +'+r.record+' · Tagesmix +'+r.daily+' · 7/30 Tage +'+r.week+'/'+r.month+' · Limit '+r.cap+' FP/Tag'+(r.bonus?' · '+(rounds%r.every)+'/'+r.every+' bis +'+r.bonus+' FP':'')
+ const base=r.unit?r.points+' FP je '+r.unit+' Spielpunkte':'Sieg '+r.win+' FP · Niederlage '+r.loss+' FP'+('draw' in r?' · Remis '+r.draw+' FP':'')+('pair' in r?' · Solo '+r.pair+' FP je Paar':'')
+ return base+(r.round?' · Abschluss +'+r.round+' FP':'')+(r.bonus?' · '+(rounds%r.every)+'/'+r.every+' bis +'+r.bonus+' FP':'')+
+  (rounds?' · '+rounds+' abgeschlossen':'')+(extra?' · davon '+extra+' FP Bonus':'')
 }
 let buying=false
 function refreshMarket(){
@@ -366,7 +475,10 @@ function refreshMarket(){
   buy.disabled=buying||!wallet||wallet.balance<price
  }
  $('earned').textContent=Object.values(wallet?.byGame||{}).reduce((a,b)=>a+b,0)+' FP gesammelt · '+(wallet?.used||0)+' ausgegeben'
- for(const id of Object.keys(sources))$('gain-'+id).textContent=(wallet?.byGame[id]||0)+' FP'
+ for(const id of Object.keys(sources)){
+  $('gain-'+id).textContent=(wallet?.byGame[id]||0)+' FP'
+  $('rate-'+id).textContent=wallet?rateText(id):'Futterkonto nicht verfügbar'
+ }
 }
 async function purchase(food){
  if(buying||busy||!wallet)return
@@ -396,14 +508,15 @@ function openShop(){
   '<small role="status" id="shopStatus"></small><h3>Immer kostenlos</h3>'+
   '<div class="foodlist">'+(cat?['kibble','meal']:['apple','hay']).map(id=>'<button id="feed-'+id+'">'+icon(id)+snacks[id][0]+'</button>').join('')+'</div>'+
   '<details id="rates"><summary>Wie sammle ich Punkte?</summary><p id="earned"></p>'+
-  Object.entries(sources).map(([id,[title,rate]])=>'<div class="rate"><div>'+title+'<small>'+rate+'</small></div><b id="gain-'+id+'"></b></div>').join('')+
+  Object.entries(sources).map(([id,title])=>'<div class="rate"><div>'+title+'<small id="rate-'+id+'"></small></div><b id="gain-'+id+'"></b></div>').join('')+
   '<p>Spiele im selben Browser über dieselbe Adresse. Öffne vorhandene Spielstände oder Tische, damit die Punkte ankommen. Deine Spielstände und Belohnungen bleiben erhalten.</p><p>Ponygotchi und KotZi nutzen dein persönliches Futterkonto. Das Futter teilen alle, die sich um '+thisPet+' kümmern.</p><a id="toGames">Zur Game-Zentrale</a></details>')
  $('toGames').href=home
  for(const id of Object.keys(offers))$('buy-'+id).onclick=()=>purchase(id)
  for(const id of Object.keys(snacks))$('feed-'+id).onclick=()=>{
   if(!buying){dialog.close();act(id)}
  }
- $('shopStatus').textContent=!wallet?'Erlaube Browserspeicher für deine Punkte.':pony.remaining?yourPet+' schläft. Du kannst schon einkaufen.':pony.food>96?yourPet+' ist satt. Das Futter bleibt im Korb.':cat?'Leckerli +15 · Fisch +25 Sättigung':'Karotte +15 · Gurke +25 Sättigung'
+ const plus=pony.lessons.bow===3?4:0
+ $('shopStatus').textContent=!wallet?'Erlaube Browserspeicher für deine Punkte.':pony.remaining?yourPet+' schläft. Du kannst schon einkaufen.':pony.food>96?yourPet+' ist satt. Das Futter bleibt im Korb.':(cat?'Leckerli':'Karotte')+' +'+(15+plus)+' · '+(cat?'Fisch':'Gurke')+' +'+(25+plus)+' Sättigung'
  refreshMarket()
  sync()
 }
@@ -427,7 +540,7 @@ $('help').onclick=()=>modal(cat?'Dein Katzenzimmer':'Deine Ponywiese',
  '<p><b>Streicheln</b> · Fahre mit dem Finger über '+(cat?'deine Katze oder tippe sie':'dein Pony oder tippe es')+' an.</p>'+
  '<p><b>Futterladen</b> · Tausche Futterpunkte aus euren anderen Spielen gegen '+(cat?'Fisch und Leckerlis':'Karotten und Gurken')+' ein. Tippe danach auf „Geben“. '+(cat?'Knusper und Menü':'Apfel und Heu')+' gibt es immer gratis.</p>'+
  '<p><b>Füttern und Spielen</b> · '+(cat?'Deine Katze jagt gern dem Wollknäuel hinterher.':'Gib ihm einen Snack oder lass es den Ball kicken.')+' Spielen kostet Energie und macht hungrig.</p>'+
- '<p><b>Freundschaft</b> · Streicheln bringt 1 Herz, Füttern 2 und Spielen 3. Je 12 Herzen steigt eure Stufe.</p>'+
+ '<p><b>Freundschaft</b> · Tippe auf die Herzleiste, um Tricks zu üben und deine Pflegeserie zu sehen. Streicheln bringt 1 Herz, Füttern 2 und Spielen 3. Bis zu 12 Herzen sind pro Tag möglich. Je 12 Herzen steigt eure Stufe.</p>'+
  '<p><b>Schlafen</b> · Ein Nickerchen dauert eine Minute. Auch wenn du lange weg bist, bleibt '+(cat?'deine Katze':'dein Pony')+' gesund.</p>'+
  '<p><b>'+collection+'</b> · Über das '+(cat?'Katzen':'Stall')+'-Symbol kannst du weitere '+plural+' aufnehmen. Tippe auf den Namen, um ihn oder die Fellfarbe zu ändern.</p>'+
  '<p><b>Speichern</b> · Der Spielstand liegt auf dem Spielserver. Sichere dir den Link unter „Teilen“, bevor du Browserdaten löschst oder das Gerät wechselst.</p>')

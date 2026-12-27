@@ -11,6 +11,8 @@
 <script defer src="/qr.js"></script>
 <script defer src="/invite.js"></script>
 <script defer src="/board.js"></script>
+<!--FLEET-->
+<script defer src="/open-tables.js"></script>
 <script defer src="/ui.js"></script>
 </head>
 <body>
@@ -25,18 +27,19 @@
  <form id="enter">
   <h1 id="welcome"></h1><p id="subtitle"></p>
   <label for="name">Dein Name</label><input id="name" autocomplete="nickname" required maxlength="15" placeholder="Wie heißt du?">
+  <div id="openTables" aria-live="polite"></div>
   <div id="codeBox" hidden><label for="code">Tischcode</label><input id="code" maxlength="6" autocomplete="off" autocapitalize="characters" placeholder="6 Zeichen"></div>
   <button class="primary" id="start">Tisch eröffnen</button>
   <button class="soft" id="bot" type="submit"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="7" width="16" height="14" rx="5"/><path d="M12 7V3M10 3h4M4 13H2m18 0h2M9 12v1m6-1v1m-5 4q2 1.5 4 0"/></svg>Gegen Bot spielen</button>
   <button class="soft" type="button" id="switch">Mit Code beitreten</button>
-  <small>Der Spielstand ist im Adminbereich sichtbar.</small>
+  <small>Offene Tische sind mit deinem Namen im WLAN sichtbar. Der Admin sieht den Spielstand.</small>
  </form>
  <div id="saved"></div>
 </section>
 <section id="room" hidden>
  <div class="top"><button id="leave">‹ Meine Tische</button><button id="share"><svg viewBox="0 0 24 24"><path d="M12 15V3m-5 5 5-5 5 5M6 11H4v10h16V11h-2"/></svg><span></span></button></div>
  <div id="wait" class="panel" hidden>
-  <h2>Wer spielt mit?</h2><p>Dein Tischcode</p><strong id="tableCode"></strong>
+  <h2>Wer spielt mit?</h2><p>Auf dem zweiten Handy in der Game-Zentrale unter „Offene Tische“ beitreten.</p><p>Dein Tischcode</p><strong id="tableCode"></strong>
   <div id="invite" class="invite"></div>
   <small class="waiting">Warte auf den zweiten Platz …</small>
  </div>

@@ -2,7 +2,7 @@
 // Each scoring game signs only its own receipts. The pet service needs public keys only.
 const fs=require('node:fs')
 const {generateKeyPairSync,createPublicKey}=require('node:crypto')
-for(const game of ['sudoku','knueppel','blocksport','alien','quadro']){
+for(const game of ['sudoku','knueppel','blocksport','alien','quadro','flotte','bruno','paare','hirn']){
   const privateFile='/keys/'+game+'/.pony-private.pem'
   const publicFile='/keys/pets/.pony-'+game+'.pub'
   if(!fs.existsSync(privateFile)){

@@ -4,9 +4,13 @@ const {randomBytes,timingSafeEqual}=require('node:crypto')
 const games={
   alien:{GET:/^tables(?:\?code=[A-Z2-9]{6})?$/},
   quadro:{GET:/^tables(?:\?code=[A-Z2-9]{6})?$/},
-  ponygotchi:{GET:/^players$/},
+  flotte:{GET:/^tables(?:\?code=[A-Z2-9]{6})?$/},
+  bruno:{GET:/^tables(?:\?code=[A-Z2-9]{6})?$/},
+  hirn:{GET:/^tables(?:\?code=[A-Z2-9]{6})?$/},
+  paare:{GET:/^tables(?:\?code=[A-Z2-9]{6})?$/},
+  ponygotchi:{GET:/^(players|points)$/,POST:/^points$/},
   blocksport:{GET:/^players$/},
-  sudoku:{GET:/^players(?:\/[a-f0-9]{20})?$/, POST:/^(?:rewards|players\/[a-f0-9]{20}\/(?:backup|bonus|restore|complete))$/},
+  sudoku:{GET:/^players(?:\/[a-f0-9]{20})?$/, POST:/^(?:turn-bonus|rewards|players\/[a-f0-9]{20}\/(?:backup|bonus|restore|complete))$/},
   knueppel:{GET:/^tables(?:\?code=[A-Z0-9]{6})?$/}
 }
 function fail(status,message){throw Object.assign(Error(message),{status})}
@@ -33,9 +37,10 @@ async function body(req){
 }
 
 // Only predefined game admin routes are forwarded. Game credentials and tokens stay on the server.
+const gameOrigin=name=>'http://'+name+':8080'
 function createAdmin(password=readPassword,send=fetch){
   const sessions=new Map(),failures=new Map()
-  const origin=name=>'http://'+name+':8080/admin/api/'
+  const origin=name=>gameOrigin(name)+'/admin/api/'
   async function call(name,route,token,input){
     const headers={'Content-Type':'application/json'}
     if(token)headers.Authorization='Bearer '+token
@@ -107,13 +112,13 @@ function createAdmin(password=readPassword,send=fetch){
       close(key)
       return {ok:true}
     }
-    const clean=/^(sudoku|blocksport|ponygotchi|kotzi|knueppel|alien|quadro)\/cleanup$/.exec(path)
+    const clean=/^(sudoku|blocksport|ponygotchi|kotzi|knueppel|alien|quadro|flotte|bruno|paare|hirn)\/cleanup$/.exec(path)
     if(clean&&['GET','POST'].includes(req.method)){
       const cat=clean[1]==='kotzi'
       return forward(session,cat?'ponygotchi':clean[1],cat?'cats/cleanup':'cleanup',req.method==='POST'?await body(req):undefined)
     }
     if(path==='kotzi/players'&&req.method==='GET')return forward(session,'ponygotchi','cats')
-    const [,name,route]=/^(sudoku|knueppel|blocksport|ponygotchi|alien|quadro)\/(.+)$/.exec(path)||[]
+    const [,name,route]=/^(sudoku|knueppel|blocksport|ponygotchi|alien|quadro|flotte|bruno|paare|hirn)\/(.+)$/.exec(path)||[]
     if(!name||!['GET','POST'].includes(req.method)||!games[name][req.method]?.test(route))fail(404,'Unbekannte Aktion.')
     return forward(session,name,route,req.method==='POST'?await body(req):undefined)
   }
@@ -126,4 +131,4 @@ function createAdmin(password=readPassword,send=fetch){
     }
   }
 }
-module.exports={createAdmin}
+module.exports={createAdmin,gameOrigin}

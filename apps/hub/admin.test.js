@@ -36,6 +36,7 @@ async function fixture(t){
 test('Anmeldung, zulässige Wege, Sitzungserneuerung und Abmeldung',async t=>{
   const {api,calls}=await fixture(t)
   assert.equal(await api('sudoku/players'),401)
+  assert.equal(await api('ponygotchi/points',{}),401)
   const login={password:'test-access-zentrale'}
   assert.equal(await api('login',login,'http://other.example'),403)
   assert.equal(await api('login',login),200)
@@ -47,6 +48,10 @@ test('Anmeldung, zulässige Wege, Sitzungserneuerung und Abmeldung',async t=>{
   assert.equal(calls.length,4)
   assert.equal(await api('sudoku/players/'+'c'.repeat(20)+'/bonus',{points:2}),409)
   assert.equal(calls.length,5)
+  assert.equal(await api('sudoku/turn-bonus',{points:25,limit:100}),200)
+  assert.deepEqual(calls.at(-1),['sudoku','/admin/api/turn-bonus','POST'])
+  assert.equal(await api('sudoku/turn-bonus'),404)
+  assert.equal(await api('knueppel/turn-bonus',{}),404)
   assert.equal(await api('sudoku/players/'+'c'.repeat(20)+'/complete',{id:'test'}),200)
   assert.equal(calls.at(-1)[0],'sudoku')
   assert.equal(await api('sudoku/players/'+'c'.repeat(20)+'/complete'),404)
@@ -58,10 +63,14 @@ test('Anmeldung, zulässige Wege, Sitzungserneuerung und Abmeldung',async t=>{
   assert.equal(await api('ponygotchi/players'),200)
   assert.equal(calls.at(-1)[0],'ponygotchi')
   assert.equal(await api('ponygotchi/players',{}),404)
+  assert.equal(await api('ponygotchi/points'),200)
+  assert.equal(await api('ponygotchi/points',{game:'paare',version:0}),200)
+  assert.deepEqual(calls.at(-1),['ponygotchi','/admin/api/points','POST'])
+  assert.equal(await api('blocksport/points',{}),404)
   assert.equal(await api('kotzi/players'),200)
   assert.deepEqual(calls.at(-1),['ponygotchi','/admin/api/cats','GET'])
   assert.equal(await api('kotzi/players',{}),404)
-  for(const [game,service] of [['alien','alien'],['quadro','quadro']]){
+  for(const [game,service] of [['alien','alien'],['quadro','quadro'],['flotte','flotte'],['bruno','bruno'],['paare','paare'],['hirn','hirn']]){
     assert.equal(await api(game+'/tables?code=ABC234'),200)
     assert.equal(calls.at(-1)[0],service)
     assert.equal(await api(game+'/tables',{}),404)
@@ -69,7 +78,7 @@ test('Anmeldung, zulässige Wege, Sitzungserneuerung und Abmeldung',async t=>{
   }
   assert.equal(await api('logout',{}),200)
   assert.equal(await api('knueppel/tables'),401)
-  assert.equal(calls.filter(c=>c[1].endsWith('/logout')).length,6)
+  assert.equal(calls.filter(c=>c[1].endsWith('/logout')).length,10)
 })
 test('Begrenzte Anmeldeversuche und Eingabegröße',async t=>{
   const {api}=await fixture(t)

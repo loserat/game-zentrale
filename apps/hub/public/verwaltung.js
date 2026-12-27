@@ -3,9 +3,9 @@ const $=id=>document.getElementById(id)
 const esc=x=>String(x??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
 const stamp=t=>t?new Date(t).toLocaleString('de-DE',{dateStyle:'short',timeStyle:'short'}):'–'
 const clock=t=>Math.floor(t/60)+':'+String(t%60).padStart(2,'0')
-const gameNames={sudoku:'Sudoku Twist',knueppel:'Knüppel',blocksport:'Blocksport',ponygotchi:'Ponygotchi',kotzi:'KotZi',alien:'Alien ärgert sich',quadro:'quadro4quatschi'}
+const gameNames={sudoku:'Sudoku Twist',knueppel:'Knüppel',blocksport:'Blocksport',ponygotchi:'Ponygotchi',kotzi:'KotZi',alien:'Alien ärgert sich',quadro:'quadro4quatschi',flotte:'Flottenfunk',bruno:'Bruno',paare:'Paaradies',hirn:'Hirnschmalz'}
 const moveCount=n=>n+(n===1?' Zug':' Züge')
-const multiplayer=game=>['knueppel','alien','quadro'].includes(game)
+const multiplayer=game=>['knueppel','alien','quadro','flotte','bruno','paare','hirn'].includes(game)
 const petGame=game=>['kotzi','ponygotchi'].includes(game)
 const coats={tiger:'Tiger',silver:'Silber',tux:'Smoky',honig:'Honig',rose:'Rosa',nacht:'Flieder'}
 const states={awake:'Wach',sleeping:'Schläft',playing:'Im Spiel',paused:'Pause',done:'Beendet',offline:'Offline',recent:'Gespeichert',waiting:'Wartet'}
@@ -56,7 +56,7 @@ function showClaims(result){
  if(box.querySelector('h2')&&JSON.stringify(next)===JSON.stringify(claims)){tickClaims();return}
  claims=next
  const expanded=box.querySelector('details[open]')
- const label=c=>'<strong>'+esc(c.reward)+'</strong> für '+esc(c.player)
+ const label=c=>'<strong>'+esc(c.reward)+'</strong> für '+esc(c.player)+(c.cost?' · '+esc(c.cost)+' Pkt.':'')
  box.innerHTML='<h2>Belohnungen · '+(pending.length?pending.length+' offen':'Keine offen')+'</h2>'+
   pending.map(c=>'<div class="claim"><div>'+label(c)+'<small>Eingelöst am '+stamp(c.at)+' · Fällig bis '+stamp(c.due)+'</small></div>'+
   '<b data-due="'+c.due+'"></b><button data-complete="'+esc(c.id)+'">Erledigt</button></div>').join('')+
@@ -96,7 +96,7 @@ function reset(reason=''){
   showClaims(null)
   detail=selected=null
   $('dialog').close()
-  for(const key of ['list','detail','home','fields','stamp','notice'])$(key).replaceChildren()
+  for(const key of ['list','detail','home','rateCards','fields','stamp','notice'])$(key).replaceChildren()
   $('workspace').hidden=$('logout').hidden=true
   $('login').hidden=false
   $('error').textContent=reason
@@ -126,7 +126,8 @@ function switchTab(next,key=null){
   $('workspace').hidden=$('logout').hidden=false
   $('login').hidden=true
   $('home').hidden=next!=='home'
-  $('game').hidden=next==='home'||next==='cleanup'
+  $('game').hidden=['home','cleanup','points'].includes(next)
+  $('points').hidden=next!=='points'
   $('cleanup').hidden=next!=='cleanup'
   if(next==='cleanup')manager.open(key)
   else manager.reset()
@@ -136,6 +137,8 @@ function switchTab(next,key=null){
   $('search').value=''
   const sudoku=tab==='sudoku',solo=!multiplayer(tab)
   $('search').placeholder=solo?'Name oder Profil-ID':'Name oder Tischcode'
+  $('turnBonus').hidden=!sudoku
+  showTurnBonus(null)
   $('rewards').hidden=!sudoku
   $('rewards').disabled=true
   const filters=petGame(tab)?{all:tab==='kotzi'?'Alle Katzen':'Alle Ponys',awake:'Wach',sleeping:'Schläft'}:
@@ -152,7 +155,7 @@ function item(game,p,rank=''){
   const single=!multiplayer(game)
   const id=single?p.id:p.code
   const title=single?name(p):p.players.map(v=>v.name).join(' & ')
-  const points=game==='quadro'?moveCount(p.moves):petGame(game)?'Stufe '+p.level:single?(rank&&game==='blocksport'?p.best:p.points)+' Pkt.':p.players.map(v=>v.total).join(' : ')
+  const points=rank&&game==='sudoku'?(p.earned??p.points)+' gesamt':game==='quadro'?moveCount(p.moves):petGame(game)?'Stufe '+p.level:single?(rank&&game==='blocksport'?p.best:p.points)+' Pkt.':p.players.map(v=>v.total).join(' : ')
   const line=petGame(game)?[p.id.slice(0,6),states[p.status],coats[p.coat]]:game==='blocksport'?[p.id.slice(0,6),states[p.status],'Level '+p.level]:single?[p.id.slice(0,6),p.live?'Live':states[p.status],levels[p.level],p.mode]:[id,states[p.state],game==='knueppel'?'Runde '+p.round:moveCount(p.moves)]
   return '<button class="item" data-game="'+game+'" data-key="'+esc(id)+'" aria-pressed="'+(id===selected)+'"><span class="bar"><strong>'+
     esc(rank+title)+'</strong><b>'+esc(points)+'</b></span><small class="'+((single?online(p):connected(p))?'online':'')+'">'+esc(line.join(' · '))+'</small></button>'
@@ -180,7 +183,7 @@ function renderList(){
     if(f==='online')return s?online(p):connected(p)
     return f==='all'||f==='rank'||(s?p.status:p.state)===f
   })
-  if(f==='rank')list.sort((a,b)=>tab==='blocksport'?b.best-a.best:b.points-a.points)
+  if(f==='rank')list.sort((a,b)=>tab==='blocksport'?b.best-a.best:(b.earned??b.points)-(a.earned??a.points))
   const key=p=>s?p.id:p.code
   const current=list.find(p=>key(p)===selected)||list[0]
   selected=current?key(current):null
@@ -189,13 +192,16 @@ function renderList(){
   return current
 }
 function petProfile(p){
+  const skills=Object.values(p.lessons||{}).filter(n=>n===3).length
   const actions={adopt:'Eingezogen',edit:'Profil geändert',nap:'Nickerchen',wake:'Geweckt',pet:'Gestreichelt',play:'Gespielt',apple:'Apfel',carrot:'Karotte',cucumber:'Gurke',hay:'Heu',meal:'Menü',kibble:'Knusper',treat:'Leckerli',fish:'Fisch'}
   return '<h2>'+esc(p.name)+'</h2><small>'+esc(coats[p.coat])+' · '+esc(states[p.status])+' · '+esc(p.id.slice(0,6))+'</small>'+
     metrics([[p.food+' %','Sättigung'],[p.joy+' %','Freude'],[p.energy+' %','Energie']])+
     row('Freundschaft','Stufe '+p.level+' · '+p.bond+' Herzen')+
+    (p.daily?row('Pflege heute',p.daily.tasks.length+'/3 Aufgaben · '+p.daily.hearts+'/12 Herzen')+
+      row('Pflegeserie',p.daily.streak+' / '+p.daily.best+' Tage (Rekord)')+row('Tricks gelernt',skills+' / 3'):'')+
     (p.stock?row('Futterkorb',tab==='kotzi'?p.stock.treat+' × Leckerli · '+p.stock.fish+' × Fisch':p.stock.carrot+' × Karotte · '+p.stock.cucumber+' × Gurke'):'')+
     row('Gefüttert',p.feeds)+row('Gestreichelt',p.pets)+row('Gespielt',p.games)+
-    row('Einzug',stamp(p.created))+row('Letzte Aktion',actions[p.last]+' · '+stamp(p.at))
+    row('Einzug',stamp(p.created))+row('Letzte Aktion',({train:'Trick geübt',show:'Trick gezeigt'}[p.last]||actions[p.last])+' · '+stamp(p.at))
 }
 function sportProfile(p){
   const live=p.status==='playing'
@@ -222,15 +228,26 @@ function board(p){
 }
 function profile(p){
   return '<h2>'+esc(name(p))+'</h2><small>'+esc([p.id.slice(0,6),states[p.status],levels[p.level],p.mode].join(' · '))+'</small>'+
-    metrics([[p.points,'Punkte'],[clock(p.seconds),'Spielzeit'],[p.solved,'Gelöst']])+
+    metrics([[p.points,'Guthaben'],[clock(p.seconds),'Spielzeit'],[p.solved,'Gelöst']])+
     row('Ausgefüllt',(p.filled-p.clues)+' / '+(81-p.clues))+row('Gespeichert',new Date(p.saved).toLocaleString('de-DE',{dateStyle:'short',timeStyle:'medium'}))+board(p)+
     '<div class="actions"><button data-act="bonus">+ Bonus</button><button data-act="backup">Jetzt sichern</button></div>'+
-    row('Bonuspunkte',p.bonus)+row('Tipps / Fehler',p.hints+' / '+(p.errors??'–'))+
+    row('Drehbonus im Rätsel',(p.spinBonus||0)+' Pkt.')+row('Adminbonus gesamt',p.bonus)+row('Tipps / Fehler',p.hints+' / '+(p.errors??'–'))+
     '<h3>Statistik</h3>'+p.stats.map((r,i)=>row(levels[i]+' · '+r.solved+' gelöst',r.best===null?'–':clock(r.best)+' · '+r.high+' Pkt.')).join('')+
-    '<h3>Belohnungen</h3><small>Verfügbar / eingelöst</small>'+p.rewards.map(r=>row(r.name,r.available+' / '+r.used)).join('')+
+    '<h3>Belohnungen</h3>'+row('Gesammelt',(p.earned??p.points)+' Pkt.')+row('Eingelöst',(p.spent??0)+' Pkt.')+'<small>Mit Guthaben möglich / bisher eingelöst</small>'+p.rewards.map(r=>row(r.name,r.available+' / '+r.used)).join('')+
     '<h3>Sicherungen</h3>'+(p.backups.map(b=>'<div class="row"><span>'+stamp(b.at)+' · '+esc(b.reason)+'<small>'+esc(b.points)+' Punkte</small></span><button data-restore="'+esc(b.id)+'">Laden</button></div>').join('')||'<p>Keine Sicherungen vorhanden.</p>')
 }
 function miniBoard(g){
+  if(g.kind==='flotte'){
+    const maps=g.shots.map((shots,i)=>{
+      const sunk=shots.flatMap(s=>s.sunk||[])
+      const map=Array.from({length:64},(_,n)=>{
+        const shot=shots.find(s=>s.index===n)
+        return '<i class="'+(sunk.includes(n)?'q2':shot?.hit?'q1':shot?'splash':'')+'"></i>'
+      }).join('')
+      return '<div><small>'+esc(g.players[i].name)+'</small><div class="miniReef">'+map+'</div></div>'
+    })
+    return '<div class="radars">'+maps.join('')+'</div><small>Schüsse · Weiß für Wasser, Rosa für Treffer, Gelb für versenkte Schiffe</small>'
+  }
   if(g.kind==='quadro'){
     return '<div class="miniReef" aria-label="Riff">'+g.board.map((v,i)=>'<i class="q'+v+(g.win.includes(i)?' highlight':'')+'"></i>').join('')+'</div>'
   }
@@ -250,17 +267,55 @@ function miniBoard(g){
 function duelTable(t,d){
   const g=d.game,alien=g.kind==='alien'
   const result=r=>r.winner===null?'Unentschieden':g.players[r.winner].name+' gewinnt'
-  const event=e=>alien?'Alien '+(e.index+1)+' · Wurf '+e.die+(e.hit>=0?' · Gefangen':e.to===24?' · Im Ziel':e.jump?' · Sternsprung':''):'Spalte '+(e.index+1)
-  const teams=alien?['Türkis','Orange']:['Rosa','Gelb']
+  const sea=g.kind==='flotte'
+  const event=e=>sea?'ABCDEFGH'[e.index%8]+(1+(e.index>>3))+' · '+(e.sunk?'Versenkt':e.hit?'Treffer':'Wasser'):alien?'Alien '+(e.index+1)+' · Wurf '+e.die+(e.hit>=0?' · Gefangen':e.to===24?' · Im Ziel':e.jump?' · Sternsprung':''):'Spalte '+(e.index+1)
+  const teams=sea?['Türkis','Koralle']:alien?['Türkis','Orange']:['Rosa','Gelb']
   return '<h2>Tisch '+esc(t.code)+'</h2><small>'+esc(states[t.state])+' · '+stamp(t.updated)+'</small>'+
-   t.players.map((p,i)=>row(teams[i]+' · '+p.name+(p.bot?'':p.online?' · Online':' · Offline'),p.total+(alien?' / 3 im Ziel':p.total===1?' Stein':' Steine'))).join('')+
-   '<h3>'+esc(g.done?result(g):t.state==='waiting'?'Wartet auf zweiten Platz':g.players[g.turn].name+' ist dran')+'</h3>'+miniBoard(g)+
+   t.players.map((p,i)=>row(teams[i]+' · '+p.name+(p.bot?'':p.online?' · Online':' · Offline'),sea?g.deployed.every(Boolean)?p.total+' / 4 versenkt':g.deployed[i]?'Bereit':'Aufstellung':p.total+(alien?' / 3 im Ziel':p.total===1?' Stein':' Steine'))).join('')+
+   '<h3>'+esc(g.done?result(g):t.state==='waiting'?'Wartet auf zweiten Platz':sea&&!g.deployed.every(Boolean)?'Flotten aufstellen':g.players[g.turn].name+' ist dran')+'</h3>'+miniBoard(g)+
    '<details><summary>Letzte Züge</summary>'+(d.events.map(e=>row(stamp(e.at)+' · '+g.players[e.seat].name,event(e))).join('')||'<p>Noch keine Züge.</p>')+'</details>'+
    '<h3>Frühere Ergebnisse</h3>'+(d.results.map(r=>row(stamp(r.at),result(r))).join('')||'<p>Noch keine früheren Ergebnisse.</p>')
 }
 
+function brunoTable(t,d){
+  const g=d.game,colors=['Koralle','Honig','Minze','Flieder']
+  const result=r=>r.winner===null?'Unentschieden':g.players[r.winner].name+' gewinnt'
+  const card=c=>c.rank==='wild'?'Wunschfarbe':colors[c.color]+' · '+({paw:'Tatze',snack:'+2'}[c.rank]||c.rank)
+  const event=e=>e.type==='draw'?(e.count?e.count===1?'Eine Karte gezogen':e.count+' Karten gezogen':'Gepasst'):e.played.map(card).join(' + ')+(e.played[0].rank==='wild'?' · '+colors[e.color]:'')
+  return '<h2>Tisch '+esc(t.code)+'</h2><small>'+esc(states[t.state])+' · '+stamp(t.updated)+'</small>'+
+   t.players.map(p=>row(p.name+(p.bot?'':p.online?' · Online':' · Offline'),p.total===1?'Bruno! · 1 Karte':p.total+' Karten')).join('')+
+   '<h3>'+esc(g.done?result(g):t.state==='waiting'?'Wartet auf zweiten Platz':g.players[g.turn].name+' ist dran')+'</h3>'+
+   row('Ablage',card(g.top))+row('Aktive Farbe',colors[g.color])+row('Nachziehstapel',g.stock)+
+   (g.debt?row('Offene +2-Kette',g.debt+' Karten'):'')+
+   (g.rules?row('Startkarten',g.rules.size)+row('Bären-Doppel',g.rules.doubles?'An':'Aus')+
+    row('Nachziehen',({single:'Eine ziehen',pass:'Zug endet',until:'Bis es passt'})[g.rules.draw])+
+    row('Naschpause',({play:'Weiterspielen',skip:'Aussetzen',stack:'Stapeln'})[g.rules.snack]):'')+
+   '<details><summary>Letzte Züge</summary>'+(d.events.map(e=>row(stamp(e.at)+' · '+g.players[e.seat].name,event(e))).join('')||'<p>Noch keine Züge.</p>')+'</details>'+
+   '<h3>Frühere Ergebnisse</h3>'+(d.results.map(r=>row(stamp(r.at),result(r))).join('')||'<p>Noch keine früheren Ergebnisse.</p>')
+}
 function table(t,d){
-  if(tab==='alien'||tab==='quadro')return duelTable(t,d)
+  if(tab==='hirn'){
+    const g=d.game
+    const modes={free:'Training',daily:'Tagesmix',marathon:'Marathon',team:'Team',five:'Best of 5',bot:'Gegen Pip',duel:'Duell'}
+    return '<h2>Hirnschmalz · '+esc(t.code)+'</h2>'+row('Modus',modes[g.rules.mode])+row('Status',states[t.state])+
+      row('Aufgaben',g.moves+' / '+g.rules.length)+row('Zeitlimit',g.rules.limit?g.rules.limit+' s':'Ohne')+
+      t.players.map((p,i)=>row(p.name+(p.online?' · Online':''),p.total+' Pkt. · '+g.correct[i]+' richtig')).join('')+
+      row('Letzte Änderung',stamp(t.updated))+row('Frühere Runden',d.results.length)
+  }
+  if(tab==='paare'){
+    const g=d.game,r=g.rules,found=g.scores[0]+g.scores[1]
+    const state=g.done?g.winner===null?'Unentschieden':g.solo?'Geschafft':g.players[g.winner].name+' gewinnt':
+      t.state==='waiting'?'Freier Platz':g.players[g.turn].name+' ist dran'
+    return '<h2>Paaradies · '+esc(t.code)+'</h2><p>'+esc(state)+'</p>'+
+      metrics([[r.size,'Felder'],[found+' / '+r.size/2,'Paare'],[g.moves,'Versuche']])+
+      t.players.map(p=>row(p.name+(p.bot?'':p.online?' · Online':' · Offline'),p.total+(p.total===1?' Paar':' Paare'))).join('')+
+      row('Vorschau',r.preview?r.preview+' s':'Aus')+row('Fehlpaar sichtbar',r.delay/1000+' s')+
+      row('Modus',g.solo?'Solo':t.players[1]?.bot?'Gegen Pico':'WLAN')+
+      row('Extrazug bei Treffer',r.extra?'Ja':'Nein')+row('Letzte Änderung',stamp(t.updated))+
+      '<h3>Frühere Runden</h3>'+(d.results.map(r=>row(stamp(r.at),r.moves+' Versuche')).join('')||'<p>Noch keine abgeschlossene Runde.</p>')
+  }
+  if(tab==='bruno')return brunoTable(t,d)
+  if(tab==='alien'||tab==='quadro'||tab==='flotte')return duelTable(t,d)
   const players=t.players
   const cells=(label,fn)=>'<tr><td>'+esc(label)+'</td>'+players.map((p,i)=>'<td>'+esc(fn(p,i))+'</td>').join('')+'</tr>'
   const held=i=>d.held[i]&&d.rolls<3&&t.state==='playing'
@@ -275,11 +330,74 @@ function table(t,d){
     '<table><thead>'+cells('Wertungsblock',p=>p.name)+'</thead><tbody>'+cats.map((cat,i)=>cells(cat,(_,j)=>d.cards[j][i]??'–')+(i===5?cells('Bonus',p=>p.bonus):'')).join('')+cells('Gesamt',p=>p.total)+'</tbody></table>'+
     '<h3>Frühere Ergebnisse</h3>'+(d.results.map(r=>row(stamp(r.at),r.scores.join(' : '))).join('')||'<p>Noch keine früheren Ergebnisse.</p>')
 }
+const rateLabels={
+ daily:'Tagesmix zusätzlich',record:'Neuer Rekord (Schnitt)',week:'Jede 7. Tagesrunde in Folge',month:'Jede 30. Tagesrunde in Folge',cap:'Tageslimit in FP',
+ unit:'Je so viele Spielpunkte',points:'FP dafür',round:'FP pro Abschluss zusätzlich',
+ win:'FP für einen Sieg',loss:'FP für eine Niederlage',draw:'FP bei Gleichstand',pair:'FP je Paar im Solo',
+ first:'FP pro Tag ab Tag 1',third:'FP pro Tag ab Tag 3',seventh:'FP pro Tag ab Tag 7',bonus:'Zusätzliche FP'
+}
+function rateSummary(game,r){
+ if(game==='hirn')return r.round+' FP pro Runde · Sieg +'+r.win+' FP · Tagesmix +'+r.daily+' FP · maximal '+r.cap+' FP/Tag'
+ if(petGame(game))return 'Pro Pflegetag '+r.first+' FP · ab Tag 3 '+r.third+' FP · ab Tag 7 '+r.seventh+' FP'
+ const extra=r.round?' · Abschluss +'+r.round+' FP':''
+ if(r.unit)return r.points+' FP je '+r.unit+' Spielpunkte'+extra
+ return 'Sieg '+r.win+' FP · Niederlage '+r.loss+' FP'+('draw' in r?' · Remis '+r.draw+' FP':'')+('pair' in r?' · Solo '+r.pair+' FP/Paar':'')+extra
+}
+function showRates(info){
+ data.rates=info
+ $('rateCards').innerHTML=Object.keys(gameNames).map(game=>{
+  const r=info.rates[game]
+  const milestone=petGame(game)?'Jeder '+r.every+'. Pflegetag in Folge':'Jede '+r.every+'. Partie'
+  return '<article class="card"><div class="coverTitle"><img alt="" class="cover" src="/'+game+'.svg"><h3>'+gameNames[game]+'</h3></div>'+
+   '<p>'+esc(rateSummary(game,r))+'</p><div class="bar"><strong>'+(r.bonus?milestone+' · +'+r.bonus+' FP':'Serienbonus aus')+
+   '</strong><button data-rate="'+game+'" aria-label="'+gameNames[game]+' bearbeiten">Bearbeiten</button></div></article>'
+ }).join('')
+}
+function editRates(game){
+ const {rates,versions,defaults}=data.rates,prev=rates[game],keys=Object.keys(prev),pet=petGame(game)
+ const input=k=>'<label class="rateInput">'+(k==='every'?(pet?'Alle X Tage in Folge':'Alle X Partien'):rateLabels[k])+
+  '<input required type="number" inputmode="numeric" id="rate-'+k+'" min="'+(['unit','every'].includes(k)?1:0)+'" max="10000" step="1" value="'+prev[k]+'"></label>'
+ const values=()=>Object.fromEntries(keys.map(k=>[k,$('rate-'+k).valueAsNumber]))
+ ask(gameNames[game]+' · Punkte','<small>Futterpunkte (FP) · 0 FP schaltet die jeweilige Auszahlung aus.</small>'+
+  '<div id="rateForm">'+keys.filter(k=>!['every','bonus'].includes(k)).map(input).join('')+
+  '<h3>'+(pet?'Pflegeserie':'Rundenbonus')+'</h3>'+input('every')+input('bonus')+
+  '<p id="ratePreview" aria-live="polite"></p><button type="button" id="rateDefault">Standardwerte einsetzen</button></div>',
+  'Punkte speichern',async()=>{
+   const result=await request('ponygotchi/points',{game,rule:values(),version:versions[game]})
+   if(token)showRates(result)
+   return gameNames[game]+' gespeichert.'
+  })
+ function preview(){
+  const r=values()
+  if(keys.some(k=>!$('rate-'+k).validity.valid)){
+   $('ratePreview').textContent='Ganze Zahlen bis 10.000 eingeben. Abstände und Punkteschritte beginnen bei 1.'
+   return
+  }
+  const base=pet?(r.every>=7?r.seventh:r.every>=3?r.third:r.first):r.round+(r.unit?r.points:r.win)
+  const example=pet?'Pflegetag '+r.every:r.every+'. Partie '+(r.unit?'mit '+r.unit+' Spielpunkten':'mit Sieg')
+  $('ratePreview').textContent=example+' · '+base+' FP + '+r.bonus+' FP Bonus = '+Math.min(base+r.bonus,r.cap??Infinity)+' FP'+(game==='hirn'?' (bei freiem Tageslimit)':'')
+ }
+ $('rateForm').oninput=preview
+ $('rateDefault').onclick=()=>{
+  for(const k of keys)$('rate-'+k).value=defaults[game][k]
+  preview()
+ }
+ preview()
+}
 async function refresh(force=false,scroll=false){
   if(!token||writing||$('dialog').open||document.hidden||(!force&&loading))return
   const id=++version,view=tab
   loading=true
   try{
+    if(view==='points'){
+      if(!force)return
+      const info=await request('ponygotchi/points')
+      if(id===version){
+        showRates(info)
+        $('stamp').textContent='Stand '+new Date().toLocaleTimeString('de-DE')
+      }
+      return
+    }
     if(view==='cleanup'){
       await manager.load(()=>id===version,force)
       if(id===version)$('stamp').textContent='Stand '+new Date().toLocaleTimeString('de-DE')
@@ -305,6 +423,7 @@ async function refresh(force=false,scroll=false){
       const info=data[view]
       if(info.error)throw Error(info.error)
       const current=renderList()
+      if(view==='sudoku')showTurnBonus(info.turnBonus)
       $('rewards').disabled=false
       if(current){
         const key=selected
@@ -327,6 +446,8 @@ async function refresh(force=false,scroll=false){
     if(id!==version)return
     if(err.status===401)return reset('Bitte erneut anmelden.')
     $('stamp').textContent='Keine Verbindung'
+    if(view==='points')$('rateCards').textContent=err.message
+    $('turnBonus').disabled=true
     $('rewards').disabled=true
     $('list').replaceChildren()
     $('detail').textContent=err.message||'Verbindung unterbrochen.'
@@ -336,11 +457,14 @@ $('workspace').onclick=e=>{
   const b=e.target.closest('button')
   if(!b)return
   const {tab:next,game,key,act,restore}=b.dataset
+  if(b.id==='reloadRates')return refresh(true)
+  if(b.dataset.rate)return editRates(b.dataset.rate)
   if(b.id==='manageEntry')return switchTab('cleanup',{game:tab,id:selected})
   if(next)return switchTab(next)
   if(game && game!==tab)return switchTab(game,key)
   if(key){selected=key;return refresh(true,true)}
   if(b.hasAttribute('data-retry'))return refresh(true)
+  if(b.id==='turnBonus')return editTurnBonus(data.sudoku.turnBonus)
   if(b.id==='rewards')return catalog()
   if(act||restore)playerAction(act,restore)
 }
@@ -395,14 +519,45 @@ function playerAction(act,restore){
     return 'Spielstand wiederhergestellt.'
   })
 }
+function showTurnBonus(rule){
+ const button=$('turnBonus')
+ button.disabled=!rule
+ button.textContent='Drehbonus'+(rule?' · '+(rule.points?'+'+rule.points:'Aus'):'')
+}
+function editTurnBonus(previous){
+ if(!previous)return
+ ask('Drehbonus','<p>Für alle Sudoku-Profile. Der Bonus gilt für das erste neue, selbst gelöste Feld in den 10 Sekunden nach einer Drehung.</p>'+
+  '<label for="turnPoints">Punkte je Treffer · 0 schaltet den Bonus aus</label>'+
+  '<input type="number" id="turnPoints" inputmode="numeric" min="0" max="1000" required value="'+previous.points+'">'+
+  '<div class="prizes">'+[0,10,25,50,100].map(n=>'<button type="button" data-prize="'+n+'">'+(n||'Aus')+'</button>').join('')+'</div>'+
+  '<label for="turnLimit">Höchstens pro Rätsel · 0 für unbegrenzt</label>'+
+  '<input type="number" id="turnLimit" inputmode="numeric" min="0" max="100000" required value="'+previous.limit+'">'+
+  '<p id="turnPreview" role="status"></p><small>Bisherige Punkte bleiben erhalten. Sie zählen im laufenden Rätsel bereits zum Limit.</small>',
+  'Speichern',async()=>{
+   const points=$('turnPoints').valueAsNumber,limit=$('turnLimit').valueAsNumber
+   await request('sudoku/turn-bonus',{points,limit,previous})
+   return points?'Drehbonus gespeichert':'Drehbonus ausgeschaltet'
+  })
+ const points=$('turnPoints'),limit=$('turnLimit')
+ const buttons=document.querySelectorAll('[data-prize]')
+ function preview(){
+  const n=points.valueAsNumber,max=limit.valueAsNumber
+  for(const b of buttons)b.setAttribute('aria-pressed',String(n===Number(b.dataset.prize)))
+  $('turnPreview').textContent=!points.validity.valid||!limit.validity.valid?'Bitte ganze Werte im erlaubten Bereich eintragen.':
+   n?'Bei 10 Treffern in einem neuen Rätsel gibt es '+Math.min(10*n,max||Infinity).toLocaleString('de-DE')+' Punkte.':'Der Drehmodus bleibt spielbar, ohne Zusatzpunkte.'
+ }
+ for(const b of buttons)b.onclick=()=>{points.value=b.dataset.prize;preview()}
+ points.oninput=limit.oninput=preview
+ preview()
+}
 function catalog(){
-  ask('Belohnungen',data.sudoku.catalog.map((r,i)=>'<div class="row"><span>'+esc(r.name)+'<small>Alle '+esc(r.step)+' Punkte</small></span><button type="button" data-edit="'+i+'">Bearbeiten</button></div>').join('')+'<button type="button" class="primary" data-edit="new">Neue Belohnung</button>')
+  ask('Belohnungen',data.sudoku.catalog.map((r,i)=>'<div class="row"><span>'+esc(r.name)+'<small>Preis · '+esc(r.step)+' Punkte</small></span><button type="button" data-edit="'+i+'">Bearbeiten</button></div>').join('')+'<button type="button" class="primary" data-edit="new">Neue Belohnung</button>')
 }
 $('fields').onclick=e=>{
   const index=e.target.dataset.edit
   if(index===undefined)return
   const reward=data.sudoku.catalog[index]
-  ask(reward?'Belohnung bearbeiten':'Neue Belohnung','<p>Gilt für alle Sudoku-Profile und bereits gesammelte Punkte.</p><label for="reward">Name</label><input id="reward" maxlength="60" required>'+amount('Punkte pro Belohnung',1000000000,reward?.step),'Speichern',async()=>{
+  ask(reward?'Belohnung bearbeiten':'Neue Belohnung','<p>Neue Preise gelten für künftige Einlösungen aller Sudoku-Profile.</p><label for="reward">Name</label><input id="reward" maxlength="60" required>'+amount('Punkte pro Belohnung',1000000000,reward?.step),'Speichern',async()=>{
     await request('sudoku/rewards',{id:reward?.id,name:$('reward').value,step:Number($('amount').value)})
     return 'Belohnung gespeichert.'
   })
@@ -431,7 +586,7 @@ async function checkClaims(){
 setInterval(checkClaims,5000)
 function poll(){
   refresh()
-  setTimeout(poll,['sudoku','blocksport','ponygotchi','kotzi','alien','quadro'].includes(tab)?2000:5000)
+  setTimeout(poll,['sudoku','blocksport','ponygotchi','kotzi','alien','quadro','flotte','bruno','paare','hirn'].includes(tab)?2000:5000)
 }
 setTimeout(poll,2000)
 if(token)switchTab('home')

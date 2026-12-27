@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#f5f2ff">
+<title>Hirnschmalz · Game-Zentrale</title>
+<link rel="icon" href="/mascot.svg">
+<link rel="stylesheet" href="/style.css">
+<script defer src="/qr.js"></script><script defer src="/invite.js"></script><script defer src="/open-tables.js"></script><script defer src="/play.js"></script>
+</head>
+<body>
+<header>
+ <a class="circle" id="home" aria-label="Game-Zentrale"><svg viewBox="0 0 24 24"><path d="M2 11L12 3L22 11M5 10V21H10V15H14V21H19V10"/></svg></a>
+ <button id="title">Hirn<span>schmalz</span></button>
+ <button id="stats" class="circle" aria-label="Mein Profil"><svg viewBox="0 0 24 24"><path d="M4 20V10H8V20ZM10 20V4H14V20ZM16 20V13H20V20Z"/></svg></button>
+ <button id="help" class="circle" aria-label="Hilfe">?</button>
+</header>
+<main>
+<p id="error" role="alert"></p>
+<section id="lobby">
+ <div class="left">
+  <div class="hero">
+   <div class="welcome"><small>10 MINISPIELE</small><h1>Bereit für<br>eine Runde?</h1><p id="streak"></p></div>
+   <div class="identity"><div class="row"><label for="name">Dein Name</label><button id="saved" hidden>Meine Spiele ›</button></div>
+    <input id="name" maxlength="15" placeholder="Wie heißt du?" autocomplete="nickname" enterkeyhint="done">
+   </div>
+   <img src="/mascot.svg" alt="Pip, das Gehirn mit Stirnband">
+  </div>
+  <div id="inviteBox" class="card" hidden><label for="code">Tischcode</label><input id="code" maxlength="6" autocomplete="off" autocapitalize="characters" enterkeyhint="go"><button id="join" class="primary">Beitreten</button><button id="cancel" class="sub">Zurück</button></div>
+  <div id="control" class="card">
+   <div class="row">
+    <h2>Spielmodus</h2>
+    <button id="modePicker" aria-haspopup="dialog"><span><small>Spielmodus</small><b id="modeName"></b></span><svg viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg></button>
+    <button class="text" id="enter"><svg viewBox="0 0 24 24"><path d="M14 4h6v16h-6M3 12h12m-5-5 5 5-5 5"/></svg>Tisch beitreten</button>
+   </div>
+   <div id="openTables"></div>
+   <div id="modes"></div><p id="description"></p>
+   <small class="info">Offene Tische zeigen deinen Namen im WLAN. Die Verwaltung sieht den Spielstand.</small>
+  </div>
+  <div id="dock" class="card">
+   <button id="settings" aria-haspopup="dialog"><svg viewBox="0 0 24 24"><path d="M3 7h3m5 0h10M3 17h10m5 0h3"/><circle cx="8.5" cy="7" r="2.5"/><circle cx="15.5" cy="17" r="2.5"/></svg><span></span><b>›</b></button>
+   <p id="fixedRules" hidden>5 Aufgaben · Normal · 15 s</p>
+   <button class="primary" id="start"></button>
+  </div>
+ </div>
+ <div id="custom" class="card">
+  <div class="row" id="selectionBar">
+   <div role="group" aria-label="Spielauswahl"><button id="single">Ein Spiel</button><button id="mix">Mein Mix</button></div>
+   <button class="text" id="all"></button>
+  </div>
+  <p id="selection" aria-live="polite"></p><div id="choices"></div>
+ </div>
+</section>
+<section id="room" hidden>
+ <div class="row"><button id="leave" class="text">‹ Zur Auswahl</button><button id="share" class="text"></button></div>
+ <div id="players"></div><div class="card" id="stage"></div>
+</section>
+</main>
+<dialog id="dialog" aria-labelledby="heading"><div class="row"><h2 id="heading"></h2><button class="circle" id="close" aria-label="Schließen">×</button></div><div id="content"></div></dialog>
+</body></html>
