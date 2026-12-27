@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 240">
+ <defs>
+  <linearGradient id="sky" x2=".9" y2=".68"><stop stop-color="#ffb28e"/><stop offset="1" stop-color="#f5618e"/></linearGradient>
+  <linearGradient id="ivory" x2=".3" y2="1"><stop stop-color="#fff"/><stop offset="1" stop-color="#fff0d3"/></linearGradient>
+  <linearGradient id="side" x2=".85" y2=".6"><stop stop-color="#efba95"/><stop offset="1" stop-color="#d28b78"/></linearGradient>
+  <path id="star" d="M0-17Q3-3 16 0Q3 3 0 17Q-3 3-16 0Q-3-3 0-17"/>
+  <g id="die">
+   <path d="M0 23Q0 15 9 10L32 1Q36 0 45 0H119Q139 0 139 20V99Q139 112 131 117L110 132H24Q0 132 0 108Z" fill="url(#side)"/>
+   <path d="M6 17L32 2Q36 0 44 0H118Q129 0 133 6L109 23Z" fill="#ffe2b7"/>
+   <ellipse cx="72" cy="7" rx="10" ry="4" fill="#593278"/>
+   <g fill="#603675"><ellipse cx="129" cy="33" rx="5" ry="10"/><ellipse cx="129" cy="92" rx="5" ry="10"/></g>
+   <rect y="14" width="118" height="118" rx="20" fill="url(#ivory)"/>
+   <g fill="#49246f"><circle cx="28" cy="42" r="10"/><circle cx="90" cy="104" r="10"/></g>
+  </g>
+ </defs>
+ <path fill="url(#sky)" d="M0 0H480V240H0Z"/>
+ <path fill="#fff" opacity=".13" d="M0 0H114Q38 60 0 194ZM480 39Q391 187 155 240H480Z"/>
+ <path fill="#d53572" opacity=".16" d="M0 87Q71 234 347 240H0Z"/>
+ <ellipse cx="232" cy="209" rx="134" ry="13" fill="#ad2058" opacity=".23"/>
+ <g stroke-linecap="round" fill="none">
+  <path d="M54 139Q58 100 94 78M88 60l-20 14M385 177q30-20 32-48" stroke="#ffe0bd" stroke-width="5"/>
+  <path d="M93 185l-12 8M370 49l10-14M187 35l-5-12" stroke="#7545c1" stroke-width="9"/>
+  <path d="M423 87l7-9M48 166l4 7" stroke="#7cf6d4" stroke-width="8"/>
+ </g>
+ <g fill="#ffe15f"><use href="#star" x="105" y="112"/><use href="#star" transform="translate(394 97) scale(1.4)"/></g>
+ <g fill="white"><use href="#star" transform="translate(76 129) scale(.5)"/><use href="#star" transform="translate(238 45) scale(.8)"/>
+  <circle cx="413" cy="197" r="4"/><circle cx="144" cy="49" r="4"/><circle cx="360" cy="169" r="4"/></g>
+ <g transform="translate(157 66) rotate(15)">
+  <use href="#die"/>
+  <g fill="#49246f"><circle cx="90" cy="42" r="10"/><circle cx="28" cy="104" r="10"/></g>
+  <use href="#star" transform="translate(59 73) scale(1.35)" fill="#f7a310"/>
+ </g>
+ <g transform="translate(229 62) rotate(-21) scale(.88)">
+  <use href="#die"/><circle cx="59" cy="73" r="10" fill="#49246f"/>
+ </g>
+</svg>

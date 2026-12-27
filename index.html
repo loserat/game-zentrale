@@ -39,6 +39,10 @@ header,nav,footer{display:flex;align-items:center;justify-content:space-between}
 header{grid-area:head;gap:1.35cqw}
 h1{display:flex;align-items:center;gap:1.3cqw;font-size:6cqw;letter-spacing:-.05em;line-height:1.1;margin:0 auto 0 0;font-weight:800}
 .flower{width:1.48em;height:1.48em;stroke:none;transform:rotate(-13deg)}
+#hub{color:var(--accent)}
+@media(max-aspect-ratio:6/5),(max-width:549px),(max-height:510px){
+ #hub:not([hidden]) + h1 .flower{display:none}
+}
 .round{width:10.7cqw;flex:none;aspect-ratio:1;border-radius:50%;background:var(--surface);box-shadow:0 2px 6px var(--shadow);font-size:4.2cqw}
 nav{grid-area:meta;font-size:4cqw;gap:1cqw}
 nav button{min-height:10.4cqw;position:relative;letter-spacing:-.02em}
@@ -206,16 +210,14 @@ input:checked:before{transform:translateX(18px)}
  font-weight:850;padding:.32em .92em;position:relative}
 .prize svg{width:1em;height:1em;fill:#ffd552;stroke:#ffe783}
 @media(prefers-reduced-motion:reduce){button{transition:none}}
-#profile{max-width:7em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:block;color:var(--accent)}
+#profile{white-space:nowrap;display:block;color:var(--accent)}
 #profile.on{color:var(--red)}
 #gameStatus{gap:.65em}
 #save{white-space:nowrap}
-#gameStatus:has(#countdown:not([hidden])) #profile{max-width:4.8em}
 #gameStatus:has(#countdown:not([hidden])) #save[data-state=local] #status{font-size:0}
 #gameStatus:has(#countdown:not([hidden])) #save[data-state=local] #status:after{content:"Lokal";font-size:12px}
 .profileLabel{display:block;margin:16px 0 6px}
 #nickname{display:block;margin:7px 0 0;width:100%;border:1px solid var(--line);border-radius:12px;padding:12px;background:var(--paper);color:var(--ink);font:inherit;font-size:16px}
-#share{margin-left:8px}
 #playerCode{color:var(--accent);font-weight:650}
 #adminNotice{position:fixed;top:8%;left:50%;transform:translateX(-50%);padding:13px 20px;background:#6037ba;color:white;border-radius:20px;box-shadow:0 10px 24px #29145330;pointer-events:none;z-index:10;text-align:center}
 </style>
@@ -224,6 +226,7 @@ input:checked:before{transform:translateX(18px)}
 <main inert>
 <div class="layout">
 <header>
+<button hidden class="round" id="hub" data-icon="home" aria-label="Zur Game-Zentrale" title="Zur Game-Zentrale"></button>
 <h1><svg class="flower" viewBox="0 0 48 48" aria-hidden="true">
  <g fill="#9875ef">
  <ellipse cx="24" cy="12" rx="8" ry="11"/>
@@ -264,6 +267,7 @@ input:checked:before{transform:translateX(18px)}
 <dialog id="modal" aria-labelledby="heading"></dialog>
 <script>
 const icons={
+ home:'M2 11 12 3l10 8M5 9v12h14V9M10 21v-7h4v7',
  rotate:'M21 10a9 9 0 1 0-2 8M21 4v6h-6',
  gift:'M2 8h20v4H2zM4 12v9h16v-9M12 8v13M12 8C1 8 5-4 12 8c7-12 11 0 0 0Z',
  head:'M10 22v-4H6v-5H3l3-5a8 8 0 1 1 13 8v6M13 5v6M10 8h6',
@@ -287,6 +291,13 @@ function icon(name){
  return '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="'+icons[name]+'"/></svg>'
 }
 document.querySelectorAll('[data-icon]').forEach(el=>el.insertAdjacentHTML('afterbegin',icon(el.dataset.icon)))
+if(location.protocol==='http:'||location.protocol==='https:'){
+ const home=new URL('/',location.origin)
+ home.port=8100
+ const hub=document.getElementById('hub')
+ hub.hidden=false
+ hub.onclick=()=>location.assign(home.href)
+}
 const $=id=>document.getElementById(id), digits=[1,2,3,4,5,6,7,8,9], levels=['Leicht','Mittel','Schwer']
 const cells=Array.from({length:81},(_,i)=>i), peers=cells.map(i=>cells.filter(j=>Math.floor(i/9)==Math.floor(j/9)||i%9==j%9||Math.floor(i/27)==Math.floor(j/27)&&Math.floor(i%9/3)==Math.floor(j%9/3)))
 const shuffle=a=>{a=[...a];for(let i=a.length-1;i;i--){let j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
@@ -385,6 +396,13 @@ function stillCurrent(){
  modal.querySelector('.close').hidden=true
  return false
 }
+let profileRemoved=false
+function removedProfile(){
+ profileRemoved=true
+ clearTimeout(retryTimer)
+ syncStatus(false)
+ $('status').textContent='Nur lokal · Profil entfernt'
+}
 let retryTimer
 function save(){
  if(!s||!stillCurrent())return
@@ -392,6 +410,7 @@ function save(){
  s.bonusMs=Math.ceil(bonusRemaining())
  s.selected=sel
  s.pencil=pencil
+ s.adminSnapshot=localStorage.adminLiveNotice==='2'
  const body=JSON.stringify(s)
  if(body===lastLocal&&!dirty)return
  localStorage.sudoku=body
@@ -403,7 +422,9 @@ function save(){
  queue=queue.then(async()=>{
   if(current!==revision||!stillCurrent())return
   const r=await fetch('/save',{method:'PUT',headers,body,keepalive:true,signal:AbortSignal.timeout(6000)})
+  if(r.status===410)return removedProfile()
   if(r.status===409)return adminRestore()
+  if(r.ok)profileRemoved=false
   if(!r.ok)throw Error()
   if(current===revision){
    dirty=false
@@ -481,6 +502,17 @@ function backup(){
   '<h3>Partie wiederherstellen</h3><p>Mit deinem früheren Code kannst du die letzte Sicherung vom Server als Kopie laden.</p>'+
   '<input id="code" aria-label="Wiederherstellungscode" type="text" autocapitalize="none" spellcheck="false" autocomplete="off" placeholder="Wiederherstellungscode">'+
   '<button class="option" id="restore">Sicherung prüfen</button><p role="status" id="feedback"></p>')
+ if(profileRemoved){
+  $('reveal').insertAdjacentHTML('beforebegin','<p>Dieses Profil wurde im Adminbereich entfernt. Deine lokale Partie ist noch hier. Nach einer Wiederherstellung einfach neu laden.</p><button class="option" id="newProfile">Neues Profil anlegen</button>')
+  $('newProfile').onclick=()=>{
+   if(!stillCurrent()||!confirm('Das ersetzt die lokale Partie durch ein leeres Profil. Fortfahren?'))return
+   stale=true
+   localStorage.sudokuPreviousKey=key
+   localStorage.keySudoku=newKey()
+   localStorage.removeItem('sudoku')
+   location.reload()
+  }
+ }
  if(validKey(localStorage.sudokuPreviousKey)){
   $('restore').insertAdjacentHTML('afterend','<button class="option" id="previous">Vorherige Partie prüfen</button>')
   $('previous').onclick=()=>{
@@ -524,7 +556,6 @@ function backup(){
     try{
      localStorage.setItem('sudokuPreviousKey',old)
      localStorage.keySudoku=fresh
-     sharing=false
      pulseSequence++
      profileId=''
      delete game.restoreId
@@ -546,7 +577,7 @@ function start(level){
  breakSeries()
  s={...puzzle(level),orientation:0,bonusMs:0,spinBonus:0,points:s?.points||0,tempo:Array(81).fill(null),notes:Array(81).fill(0),
     playerName:s?.playerName||'',adminBonus:s?.adminBonus||0,restoreId:s?.restoreId||null,errors:0,
-    redeemed:s?.redeemed??{},lastClaim:s?.lastClaim??null,
+    redeemed:s?.redeemed??{},lastClaim:s?.lastClaim??null,claimTimes:s?.claimTimes??[],
     prefs:s?.prefs||{...defaults},results:s?.results||emptyResults()}
  historyList=[]
  pencil=false
@@ -827,6 +858,7 @@ function toggleVariant(){
  save()
 }
 function draw(){
+ playerStatus()
  const p=s.prefs
  $('board').classList.toggle('colors',colors())
  $('variant').innerHTML=colors()?'<span class="abc">123</span>':colorIcon
@@ -972,7 +1004,7 @@ function confirmReward(id,reverse){
  if(reverse?(!used||s.lastClaim!==id):!available)return
  popup(reverse?'Einlösung aufheben?':'Jetzt einlösen?',
   '<div class="confirmReward '+id+' '+iconClass(reward)+'"><span class="stamp">'+icon(reward.icon)+'</span><strong>'+htmlText(reward.name)+'</strong></div>'+
-  '<p>'+(reverse?'Die Belohnung ist danach wieder verfügbar.':'Die Belohnung wird als eingelöst markiert. Deine '+pointText(s.points)+' bleiben erhalten.')+'</p>'+
+  '<p>'+(reverse?'Die Belohnung ist danach wieder verfügbar.':'Im Adminbereich startet eine Frist von 24 Stunden für diese Belohnung. Deine '+pointText(s.points)+' bleiben erhalten.')+'</p>'+
   (reward.icon==='gift'&&!reverse?'<p>Die App vermerkt nur die Einlösung. Sie kauft oder versendet nichts.</p>':'')+
   '<button class="primary" id="acceptReward">'+(reverse?'Einlösung aufheben':'Als eingelöst markieren')+'</button>'+
   '<button class="cancelReward" onclick="showRewards()">Abbrechen</button>',null)
@@ -980,6 +1012,10 @@ function confirmReward(id,reverse){
   if(!stillCurrent())return
   s.redeemed[id]=used+(reverse?-1:1)
   s.lastClaim=reverse?null:id
+  // Keep the original time across offline saves and retries.
+  const times=Array.isArray(s.claimTimes)?s.claimTimes:[]
+  s.claimTimes=times.filter(t=>t.id!==id||t.index<=used-(reverse?1:0)).slice(-99)
+  if(!reverse)s.claimTimes.push({id,index:used+1,at:Date.now()})
   updateGift()
   save()
   showRewards()
@@ -1071,7 +1107,7 @@ function settings(){
   preferenceGroup('completed',[['dim','Ausgrauen'],['hide','Ausblenden'],['show','Anzeigen']])+
   '<h3>Spielhilfen</h3>'+setting('peers','Zeile, Spalte und Block markieren')+setting('same','Gleiche <span class="unit">Zahlen</span> hervorheben')+
   setting('errors','Fehler sofort anzeigen')+setting('clean','Notizen automatisch bereinigen')+
-  '<button class="option" onclick="playerProfile()">Spielerprofil &amp; Live-Freigabe</button>'+
+  '<button class="option" onclick="playerProfile()">Spielerprofil &amp; Admin-Ansicht</button>'+
   '<button class="option" onclick="backup()">Spielstand &amp; Wiederherstellung</button>'+
   '<h3>So nutzt du die Notizen</h3><p>Aktiviere den Stift und wähle mögliche <span class="unit">Zahlen</span> für ein leeres Feld. Erneutes Tippen entfernt eine Notiz. Schalte den Stift aus, um die Lösung einzutragen.</p>','Fertig')
  bindPreferences()
@@ -1110,27 +1146,26 @@ function bindPreferences(){
   save()
  })
 }
-// The board is shared only while this tab is visible and the player opts in.
-let sharing=false,profileId='',pulseSequence=0,restoring=false
+// The visible game publishes its board to the signed-in admin while playing.
+let profileId='',pulseSequence=0,restoring=false
 function playerStatus(){
  const button=$('profile')
- button.classList.toggle('on',sharing)
- button.textContent=sharing?'● Live':s.playerName||'Profil'
- button.title=sharing?'Spielfeld wird live geteilt – Freigabe ändern':'Spielerprofil'
+ const live=!!s && !s.done && !document.hidden && !modal.open && !stale
+ button.classList.toggle('on',live)
+ button.textContent=live?'● Admin live':'Profil'
+ button.title=live?'Der Admin kann das Spielfeld sehen. Spielerprofil öffnen.':'Spielerprofil'
+ button.setAttribute('aria-label',button.title)
 }
 function playerProfile(){
  popup('Dein Spielerprofil',
   '<p>Im Adminbereich sind dein Anzeigename, Spielstatus, Punkte und Statistiken sichtbar. Du kannst als Gast spielen.</p>'+
   '<label class="profileLabel">Anzeigename<input id="nickname" maxlength="30" autocomplete="off" placeholder="Als Gast spielen"></label>'+
-  '<label class="setting">Spielfeld live teilen<input id="share" type="checkbox" role="switch"></label>'+
-  '<p>Mit deiner Freigabe sieht der Admin das Spielfeld samt Notizen, solange du hier spielst. Du kannst die Freigabe jederzeit über „Live“ beenden. Sie endet beim Neuladen.</p>'+
+  '<p><b>● Admin live</b> · Während du spielst, kann der Admin automatisch dein Spielfeld und deine Notizen sehen. Bei einer Pause oder einem Tabwechsel stoppt die Live-Ansicht. Der letzte gespeicherte Stand samt Notizen bleibt im Adminbereich sichtbar. Beim Weiterspielen startet die Live-Ansicht wieder.</p>'+
   '<p id="playerCode"></p><button class="primary" id="profileDone">Weiterspielen</button>',null)
  $('nickname').value=s.playerName||''
- $('share').checked=sharing
  $('playerCode').textContent=profileId?'Profil · '+profileId:''
  $('profileDone').onclick=()=>{
   s.playerName=$('nickname').value.trim().replace(/[<>]/g,'').slice(0,30)
-  sharing=$('share').checked
   playerStatus()
   save()
   modal.close()
@@ -1144,7 +1179,6 @@ async function adminRestore(){
   const fresh=await readGame(key)
   if(!fresh||!stillCurrent())return
   stale=true
-  sharing=false
   pauseTurn()
   clearTimeout(retryTimer)
   revision++
@@ -1156,9 +1190,11 @@ async function pulse(leaving=false){
  if(!s||stale||restoring||!key)return
  const seq=++pulseSequence
  const status=leaving||document.hidden?'offline':modal.open?'paused':s.done?'done':'playing'
+ playerStatus()
  try{
   const response=await fetch('/presence',{method:'POST',headers,keepalive:leaving,signal:AbortSignal.timeout(6000),
-   body:JSON.stringify({status,share:sharing&&status==='playing',selected:sel,seconds:s.seconds})})
+   body:JSON.stringify({status,share:status==='playing',selected:sel,seconds:s.seconds})})
+  if(response.status===410&&seq===pulseSequence&&!stale)return removedProfile()
   if(!response.ok||leaving||seq!==pulseSequence||stale)return
   const info=await response.json()
   if(seq!==pulseSequence||!stillCurrent())return
@@ -1211,9 +1247,12 @@ async function boot(){
  }
  document.querySelector('main').inert=false
  playerStatus()
- if(!localStorage.profileAsked){
-  localStorage.profileAsked='1'
+ if(localStorage.adminLiveNotice!=='2'){
   playerProfile()
+  modal.addEventListener('close',()=>{
+   localStorage.adminLiveNotice='2'
+   save()
+  },{once:true})
  }
  queue.then(()=>pulse())
  setInterval(()=>{if(!document.hidden)pulse()},4000)

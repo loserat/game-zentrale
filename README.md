@@ -1,78 +1,88 @@
-![Sudoku Twist – Neun Zahlen. Neun Farben. Und plötzlich dreht sich alles.](docs/screenshots/cover.png)
+# Sudoku Twist · Game-Zentrale
 
-<p align="center">
-  <a href="https://github.com/loserat/sudoku-twist/actions/workflows/test.yml"><img alt="Tests und Docker-Start" src="https://github.com/loserat/sudoku-twist/actions/workflows/test.yml/badge.svg"></a>
-  <br>
-  <a href="#schnellstart">Schnellstart</a> ·
-  <a href="docs/spiel.md">Spielregeln & Punkte</a> ·
-  <a href="docs/betrieb.md">Heimnetz & Sicherungen</a> ·
-  <a href="#dashboard">Dashboard</a>
-</p>
+**Sieben Browserspiele fürs eigene WLAN.** Eröffnet einen Tisch auf zwei Handys, spielt alleine gegen einen Bot oder kümmert euch gemeinsam um ein Haustier. Die Spiele laufen auf einem Rechner mit Docker. Auf den Handys genügt ein Browser.
 
-# Sudoku Twist
+[![Tests und Docker-Start](https://github.com/loserat/sudoku-twist/actions/workflows/test.yml/badge.svg)](https://github.com/loserat/sudoku-twist/actions/workflows/test.yml) · [Schnellstart](#schnellstart) · [Spiele](#spiele) · [Adminbereich](#adminbereich) · [Betrieb und Sicherungen](docs/sammlung.md)
 
-Du hast die fehlende Sieben endlich gefunden. Dann dreht sich das ganze Brett um 90 Grad. Weißt du noch, wo sie hingehört? **Löse in den nächsten zehn Sekunden ein neues Feld und hol dir 500 Extrapunkte.**
-
-Der Drehmodus ist freiwillig. Du kannst ganz in Ruhe mit Zahlen spielen, mitten in der Partie zu Farben wechseln und später auf demselben Gerät weitermachen. Ein Docker-Container im Heimnetz reicht für alle, die mitspielen wollen.
-
-<p align="center">
-  <img src="docs/screenshots/zahlen.png" width="32%" alt="Zahlenmodus mit Notizen und verbleibenden Ziffern">
-  <img src="docs/screenshots/farben.png" width="32%" alt="Dieselbe Partie in neun Farben im dunklen Design">
-  <img src="docs/screenshots/drehbonus.png" width="32%" alt="Konfetti für 500 Punkte nach der Drehung">
-</p>
+![Startseite der Game-Zentrale mit allen sieben Spielen](docs/screenshots/zentrale.png)
 
 ## Schnellstart
 
-Du brauchst Git, Docker mit Compose v2, eine Shell und OpenSSL. Auf dem Handy oder Tablet genügt ein Browser.
+Für eine neue Installation brauchst du Git, Docker mit aktuellem Compose, eine Shell und OpenSSL. Starte Docker und führe diese drei Befehle im Terminal aus.
 
 ```sh
 git clone https://github.com/loserat/sudoku-twist.git
 cd sudoku-twist
-./setup.sh
-docker compose up -d
+./games.sh
 ```
 
-**[Spiel öffnen](http://localhost:8098)** · **[Adminbereich öffnen](http://localhost:8098/admin)**
-
-- **Am Handy** öffnest du im selben WLAN `http://<IP-des-Rechners>:8098`. Speichere die Adresse als Lesezeichen.
-- **Beim ersten Start** kannst du einen Anzeigenamen wählen oder als Gast spielen. Sichere deinen privaten Code unter **Einstellungen → Spielstand & Wiederherstellung**.
-- **Für den Adminbereich** erzeugt das Setup ein zufälliges Passwort in `.admin-passwort.txt`. Ein erneuter Aufruf lässt dein Passwort und deine Belohnungen bestehen.
+1. Öffne die **[Game-Zentrale](http://localhost:8100)** auf dem Rechner.
+2. Am Handy öffnest du im selben WLAN `http://<IP-des-Rechners>:8100`. Verwende für alle Spiele dieselbe Adresse.
+3. Für eine gemeinsame Partie wählt ihr ein Spiel, gebt eure Namen ein und verbindet euch per QR-Code, Link oder Tischcode. Für eine Solo-Runde genügt **Gegen Bot spielen**.
 
 > [!IMPORTANT]
-> Die Standardkonfiguration öffnet Port 8098 auf allen Netzwerkschnittstellen und verwendet unverschlüsseltes HTTP. Nutze sie nur im vertrauten Heimnetz und richte keine Portfreigabe am Router ein. Für einen rein lokalen Start verwende im letzten Schritt `SUDOKU_LISTEN=127.0.0.1:8098 docker compose up -d`.
+> Die Sammlung nutzt HTTP und die Ports 8098 bis 8104 im lokalen Netz. Verwende sie nur im vertrauten Heimnetz und richte keine Portfreigaben ins Internet ein. Für einen rein lokalen Start nutze `TWIST_BIND=127.0.0.1 ./games.sh`.
 
-## Deine Runde, deine Regeln
+> [!NOTE]
+> **Du hast bereits Sudoku Twist?** Die bisherige Einzelinstallation funktioniert weiterhin mit `./setup.sh` und `docker compose up -d`. Die Sammlung hat eigene Datenträger. Lies vor dem Wechsel die [Anleitung zur Übernahme](docs/sammlung.md#bestehendes-sudoku-übernehmen).
 
-| Wenn du … | Probier das aus |
-| --- | --- |
-| entspannt rätseln willst | Wähle **Leicht**, blende die Uhr aus und lass vollständig vergebene Zahlen verschwinden. |
-| ein gutes Auge für Farben hast | Tippe auf die bunten Punkte. Die 1 wird gelb, die 9 schwarz und alle Notizen bleiben erhalten. |
-| auf Punktejagd gehst | Löse mehrere Felder hintereinander. Bis zu fünf Tempopunkte pro Feld kommen beim Abschluss dazu. |
-| eine Herausforderung suchst | Kombiniere **Schwer**, zufällige Drehrichtung und 30 Sekunden Bedenkzeit bis zur nächsten Drehung. |
+## Spiele
 
-Auf dem Tablet im Querformat liegen die Tasten neben dem Spielfeld. So bleibt das ganze Rätsel im Blick.
+| Spiel | Modus | Was dich erwartet |
+| --- | --- | --- |
+| [Sudoku Twist](http://localhost:8098) | Solo | Zahlen oder Farben, Notizen und ein optionaler Drehmodus mit Zeitbonus |
+| [Knüppel](http://localhost:8099) | Zu zweit oder gegen Pip | Fünf Würfel, 13 Runden, Glücksstern und Vorschläge für den besten Eintrag |
+| [Blocksport](http://localhost:8101) | Solo | Volle Reihen und Farbgruppen abräumen, Kettenreaktionen auslösen und Rekorde knacken |
+| [Ponygotchi](http://localhost:8102) | Alleine oder gemeinsam | Ein Pony aufnehmen, streicheln, füttern und mit ihm spielen |
+| [KotZi](http://localhost:8102/kotzi/) | Alleine oder gemeinsam | Eine Katze pflegen, ihr Fell wählen und mit einem Wollknäuel spielen |
+| [Alien ärgert sich](http://localhost:8103) | Zu zweit oder gegen Novi | Mit drei Aliens durch den Orbit fliegen, Sterne nutzen und Gegner fangen |
+| [quadro4quatschi](http://localhost:8104) | Zu zweit oder gegen Blubb | Vier Meerestiere waagerecht, senkrecht oder diagonal verbinden |
 
-![Farbenmodus im Querformat mit seitlichem Eingabefeld und laufendem Dreh-Countdown](docs/screenshots/tablet.png)
-
-## Dashboard
-
-Unter `/admin` siehst du, wer gerade spielt, kannst die Rangliste öffnen, Sicherungen anlegen und Bonuspunkte vergeben. Das Live-Spielfeld erscheint nur nach aktiver Freigabe während des Spiels. Die Freigabe endet beim Neuladen.
-
-**Wer macht morgen den Kaffee?** Der Beispielkatalog schaltet alle 2.000 Punkte einen Kaffee ans Bett und alle 4.000 Punkte einen Wunschfilm frei. Eigene Ideen trägst du direkt unter **Belohnungen** ein. Beim Einlösen bleiben die Punkte erhalten.
+<p align="center">
+  <img src="docs/screenshots/knueppel.png" width="31%" alt="Knüppel mit zwei gehaltenen Würfeln und grünem Wertungsvorschlag">
+  <img src="docs/screenshots/blocksport.png" width="31%" alt="Blocksport mit Vorschau auf die Landeposition">
+  <img src="docs/screenshots/kotzi.png" width="31%" alt="KotZi mit der schnurrenden Katze Mochi">
+</p>
 
 <details>
-<summary><strong>Spielerübersicht mit drei erfundenen Profilen ansehen</strong></summary>
+<summary>Weitere Handyansichten und Spielregeln</summary>
 
-![Dashboard mit Spielstatus, Punkten und einem freigegebenen Farbsudoku](docs/screenshots/admin.png)
+<p align="center">
+  <img src="docs/screenshots/alien.png" width="31%" alt="Nächster Flug im Orbit">
+  <img src="docs/screenshots/quadro.png" width="31%" alt="Partie gegen Blubb">
+  <img src="docs/screenshots/ponygotchi.png" width="31%" alt="Pony Stern auf der Weide">
+</p>
 
+Jedes Spiel hat eine eigene Hilfe. Für Sudoku findest du zusätzlich eine [ausführliche Spielanleitung](docs/spiel.md) mit Farbzuordnung, Tastenkürzeln und einem Rechenbeispiel für die Boni.
+
+![Sudoku mit neun Farben im Querformat](docs/screenshots/tablet.png)
 </details>
 
-## Unter der Haube
+### Punkte sammeln und Tiere versorgen
 
-- [Spielanleitung](docs/spiel.md) mit Farbzuordnung, Tastenkürzeln und einem Rechenbeispiel für die Boni.
-- [Betrieb und Datenschutz](docs/betrieb.md) mit WLAN-Zugriff, Umzug auf ein neues Gerät und einer Sicherung des Docker-Volumes.
-- [Spiel](index.html) und [Dashboard](admin.html) laufen mit HTML, CSS und JavaScript. Der [Node.js-Server](server.js) verwendet ausschließlich eingebaute Module.
+Spiele zum Beispiel eine Runde Alien ärgert sich. Für einen Sieg erhältst du 30 Futterpunkte. Öffne anschließend im selben Browser den Futterladen. Damit kannst du zwei Fische für deine Katze kaufen oder Karotten und Gurken für dein Pony. Grundfutter gibt es immer kostenlos.
 
-Mit Node.js 24 genügt `node --test`. Die Tests prüfen unter anderem die Eindeutigkeit der Rätsel, Drehungen, Farbzuordnung, Live-Freigabe und Wiederherstellung. [GitHub Actions](.github/workflows/test.yml) startet zusätzlich eine frische Docker-Installation und ruft Spiel und Adminbereich auf.
+Ponygotchi und KotZi teilen sich dein persönliches Futterkonto. Jedes Tier hat seinen eigenen Spielstand und Futterkorb. Über **Teilen** kannst du eine zweite Person einladen, dasselbe Tier zu pflegen. Die [Punktetabelle](docs/sammlung.md#futterpunkte) erklärt, wie jedes Spiel zählt.
 
-Alle Screenshots stammen aus einer separaten Demo mit erfundenen Spielständen.
+## Adminbereich
+
+Öffne **[die gemeinsame Verwaltung](http://localhost:8100/admin)**. Das Startskript erstellt das Passwort einmalig in `.secrets/zentrale`. Zeige es nur in einem privaten Terminal mit `cat .secrets/zentrale` an.
+
+- **Spielstände** zeigen Profile, Tische, Ergebnisse und den Zustand der Tiere. Bei Sudoku sieht der Admin das aktive Feld samt Notizen. Beim Pausieren und Tabwechsel bleibt der letzte gespeicherte Stand sichtbar.
+- **Belohnungen** zeigen eingelöste Sudoku-Prämien mit einer Frist von 24 Stunden. Wer die Vereinbarung erfüllt hat, kann sie als erledigt markieren.
+- **Aufräumen** filtert nach Spiel, Inaktivität und leeren Gastprofilen. Der Papierkorb erlaubt eine Wiederherstellung. Endgültiges Löschen braucht eine weitere Bestätigung. Aktive Einträge und offene Belohnungen sind geschützt.
+
+## Betrieb und Entwicklung
+
+| Befehl | Wirkung |
+| --- | --- |
+| `./games.sh status` | Zustand der Dienste anzeigen |
+| `./games.sh check` | Alle sieben Spiele und ihre Admin-Verbindungen prüfen |
+| `./games.sh logs` | Letzte Servermeldungen anzeigen |
+| `./games.sh stop` | Sammlung anhalten und Daten behalten |
+| `./games.sh update` | Nach einem Update die Dienste mit dem neuen Code starten |
+| `node --test` | Mit Node.js 24 die Tests mit isolierten Daten ausführen |
+
+Die [Betriebsanleitung](docs/sammlung.md) enthält den Projektaufbau, Sicherungen und Hilfe bei Verbindungsproblemen. Die [Anleitung zur Sudoku-Einzelinstallation](docs/betrieb.md) bleibt separat verfügbar.
+
+Die Spielserver verwenden integrierte Node.js-Module. Die Browseroberflächen bestehen aus HTML, CSS, JavaScript und lokalen Grafiken. [GitHub Actions](.github/workflows/test.yml) prüft die Spiele und beide Docker-Startvarianten. Die Screenshots zeigen Testpartien mit erfundenen Profilen. Hinweise zum mitgelieferten QR-Code-Modul stehen unter [Drittanbieter](THIRD_PARTY.md).

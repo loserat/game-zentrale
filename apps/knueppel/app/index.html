@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#f6f3ff">
+<title>Knüppel · Alleine oder zu zweit spielen</title>
+<link rel="icon" href="icon.svg">
+<link rel="apple-touch-icon" href="icon.png">
+<link rel="manifest" href="app.webmanifest">
+<link rel="stylesheet" href="style.css">
+<script defer src="rules.js"></script>
+<!--LAN-->
+<script defer src="qr.js"></script>
+<script defer src="invite.js"></script>
+<script defer src="ui.js"></script>
+</head>
+<body>
+<main>
+<header>
+  <button hidden class="circle" id="hub" aria-label="Zur Game-Zentrale" title="Zur Game-Zentrale"></button>
+  <h1><img src="icon.svg" width="46" height="46" alt="">Knüppel</h1>
+  <button id="mode" aria-label="Spielmodus und Namen"></button>
+  <button class="circle" id="theme" aria-label="Farbschema wechseln"></button>
+  <button class="circle" id="help" aria-label="Spielregeln"></button>
+</header>
+<div id="notice" role="status" hidden></div>
+<div class="layout">
+  <section class="table" aria-label="Spieltisch">
+    <div id="players"></div>
+    <div class="tray">
+      <svg class="grain" aria-hidden="true" width="100%" height="100%"><filter id="felt"><feTurbulence type="fractalNoise" baseFrequency=".87" numOctaves="3" stitchTiles="stitch"/></filter><rect width="100%" height="100%" filter="url(#felt)" /></svg>
+      <div class="round" id="round"></div>
+      <h2 id="turn" aria-live="polite"></h2>
+      <div id="dice"></div>
+      <div id="hint"></div>
+      <button id="roll"></button>
+      <div id="tries"></div>
+    </div>
+    <footer>
+      <button id="star"></button>
+      <button id="new"></button>
+    </footer>
+    <button id="saved"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 21V5q0-2 2-2h10q2 0 2 2v16l-7-5Z"/></svg>Gespeicherte Partien</button>
+  </section>
+  <section class="sheet" aria-label="Wertungsblock">
+    <div class="line heading"><h2>Wertungsblock</h2><b></b><b></b></div>
+    <div id="rows"></div>
+    <div class="line total"><strong>Gesamt</strong><b></b><b></b></div>
+  </section>
+</div>
+</main>
+<dialog id="dialog" aria-labelledby="title">
+  <div class="top"><h2 id="title"></h2><button class="circle" id="close" aria-label="Schließen"></button></div>
+  <div id="content"></div>
+</dialog>
+</body>
+</html>

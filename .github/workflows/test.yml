@@ -3,17 +3,17 @@ on: [push, pull_request]
 permissions:
   contents: read
 jobs:
-  sudoku:
+  games:
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-node@v5
         with:
           node-version: 24
-      - name: Spiel und Server testen
+      - name: Spiele und Verwaltung prüfen
         run: node --test
-      - name: Docker-Start prüfen
+      - name: Sudoku als Einzelinstallation starten
         env:
           SUDOKU_LISTEN: 127.0.0.1:18098
         run: |
@@ -24,3 +24,20 @@ jobs:
           grep -q 'Sudoku Twist' /tmp/game.html
           curl -fsS http://127.0.0.1:18098/admin -o /tmp/admin.html
           grep -q 'Adminbereich' /tmp/admin.html
+          docker compose stop
+      - name: Sammlung starten und alle Admin-Verbindungen prüfen
+        env:
+          TWIST_BIND: 127.0.0.1
+        run: |
+          ./games.sh
+          curl -fsS http://127.0.0.1:8100/ -o /tmp/hub.html
+          grep -q 'Game-Zentrale' /tmp/hub.html
+          curl -fsS http://127.0.0.1:8102/kotzi/ -o /tmp/cat.html
+          grep -q 'KotZi' /tmp/cat.html
+          ./games.sh setup
+          ./games.sh check
+          git diff --exit-code
+          test -z "$(git ls-files --others --exclude-standard)"
+      - name: Diagnose bei Fehlern
+        if: failure()
+        run: ./games.sh logs

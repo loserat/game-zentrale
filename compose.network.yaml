@@ -1,0 +1,6 @@
+# Optional for Docker hosts with exhausted default address pools.
+networks:
+  default:
+    ipam:
+      config:
+        - subnet: "${TWIST_SUBNET:?Set TWIST_SUBNET to an unused private subnet}"

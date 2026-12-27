@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Game-Zentrale</title>
+  <link rel="icon" href="/icon.svg">
+  <link rel="stylesheet" href="/style.css">
+  <script defer src="/spiele.js"></script>
+  <script defer src="/app.js"></script>
+</head>
+<body>
+  <header>
+    <div><img src="/icon.svg" width="44" height="44" alt="">Game-Zentrale</div>
+    <a class="admin-link" href="/admin" aria-label="Adminbereich" title="Adminbereich">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2 3.5 5.5V12Q4 18 12 22q8-4 8.5-10V5.5Z"/><path d="m8 12 2.5 2.5L16 9"/></svg><span>Admin</span>
+    </a>
+    <button id="theme" aria-label="Dunkles Design" aria-pressed="false">
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        <path class="moon" d="M20.7 14A9 9 0 0 1 10 3.3 9 9 0 1 0 20.7 14Z"/>
+        <g class="sun"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></g>
+      </svg>
+    </button>
+  </header>
+  <main>
+    <h1>Was <span>spielen<svg viewBox="0 0 200 16" aria-hidden="true"><path d="M4 13Q86 -3 196 8" stroke="#ffbb38" stroke-width="7" stroke-linecap="round"/></svg></span> wir?</h1>
+    <nav id="games" aria-label="Spiele"></nav>
+    <noscript>Bitte aktiviere JavaScript, um die Spiele zu öffnen.</noscript>
+  </main>
+  <template id="card">
+    <a>
+      <img class="art" alt="">
+      <div class="info">
+        <div>
+          <h2></h2>
+          <p>
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <circle cx="9" cy="7" r="3.5"/><path d="M2.5 20v-1a6.5 5.5 0 0 1 13 0v1"/>
+              <path class="duo" d="M16 4a3.5 3.5 0 0 1 0 7m2 3q4 1 4 6"/>
+            </svg>
+            <span class="players"></span><span class="genre"></span>
+          </p>
+        </div>
+        <span class="play"><svg viewBox="0 0 18 18" aria-hidden="true"><path d="M3 3Q3 0 6 1.8L15 7Q18 9 15 11L6 16.2Q3 18 3 15Z"/></svg>Spielen</span>
+      </div>
+    </a>
+  </template>
+</body>
+</html>

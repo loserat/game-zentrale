@@ -1,0 +1,39 @@
+:root{--ink:#253e46;--berry:#136e69;--muted:#487070;--accent:#19958d;--edge:#d3e6dc;--paper:#fffefa}
+body{background:radial-gradient(circle,#26908417 1.4px,transparent 1.7px) center / 20px 20px,radial-gradient(ellipse at 92% 10%,#ffe4d7,transparent 60%),linear-gradient(145deg,#dcf6ec,#f7f8e8)}
+.circle{box-shadow:0 3px 0 #cce3d9,0 6px 12px #164c3610}
+.postcard{box-shadow:0 7px 0 #c3ded3,0 22px 50px #193b3924}
+#sky{background:#ffdfb8 url(/kotzi/zimmer.svg) center/cover no-repeat}
+#pony{bottom:8%;height:69%;left:50%;width:92%}
+#head{transform-origin:205px 217px}
+#ear{transform-origin:122px 86px}
+#tail{transform-origin:298px 305px}
+#eyes{transform-origin:205px 137px}
+#prop{left:34%;bottom:21%;width:16%}
+#zzz{left:78%;top:29%;text-shadow:0 2px 6px #3c3255}
+#scene[data-coat=silver] .light{stop-color:#e4e6f4}
+#scene[data-coat=silver] .coat{stop-color:#abb9ce}
+#scene[data-coat=silver] .shade{stop-color:#758aa0}
+#scene[data-coat=silver] .stripe{fill:#66768d}
+#scene[data-coat=tux] .light{stop-color:#625c77}
+#scene[data-coat=tux] .coat{stop-color:#413d59}
+#scene[data-coat=tux] .shade{stop-color:#2b2839}
+#scene[data-coat=tux] .stripe{fill:#29253d}
+#scene[data-coat=tux] #closed{stroke:#fff1cf}
+#coats [data-coat=tiger] i{background:linear-gradient(136deg,#d86f32 38%,#ffb457 39% 70%,#ffe9c8 71%)}
+#coats [data-coat=silver] i{background:linear-gradient(136deg,#718099 38%,#b4c5d8 39% 70%,#fff5df 71%)}
+#coats [data-coat=tux] i{background:linear-gradient(136deg,#28283d 38%,#484461 39% 70%,#fff5df 71%)}
+#coats button[aria-pressed=true]{border-color:#3ba99e;color:#166c64;background:#dcf6e8}
+.primary{background:linear-gradient(#23a397,#158379);box-shadow:0 4px 0 #0f6867}
+#share,#content .option,#friendName,#speaker,#tone,#url{background:#e2f6ec;color:#23655d}
+#content .option[aria-pressed=true]{border-color:#27a297}
+.produce.treat{background:#ffefd6;color:#783817}
+.produce.fish{background:#dff4fa;color:#1b587a}
+.produce.fish [id^=buy-]{background:#19668a}
+.playing #frontLeg{transform-origin:155px 239px;animation:paw .65s ease-in-out 2}
+.playing #prop{animation:rollYarn 1.55s ease-in-out both;left:25%;bottom:9%}
+.eating #prop{animation:nibble 1.55s ease-in-out both}
+@keyframes paw{50%{transform:rotate(44deg)}}
+@keyframes rollYarn{0%{transform:translateX(-210%) rotate(-240deg)}35%{transform:translateX(12%) rotate(5deg)}80%,100%{transform:translateX(-210%) rotate(-240deg)}}
+@keyframes nibble{0%{transform:translate(-120%,40%) rotate(-25deg)}40%{transform:translate(-8%,-34%)}100%{transform:translate(24%,-94%) scale(.12);opacity:0}}
+@media(max-height:680px) and (orientation:portrait),(min-width:521px) and (max-height:550px){#pony{height:64%}}
+@media(prefers-reduced-motion:reduce){.playing #frontLeg{transform:none}}

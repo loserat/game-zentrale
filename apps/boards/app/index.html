@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="de" data-game="GAMEID">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<!--LAN-->
+<title>GAMETITLE</title>
+<link rel="icon" href="/icon.svg">
+<link rel="stylesheet" href="/style.css">
+<script defer src="/rules.js"></script>
+<script defer src="/qr.js"></script>
+<script defer src="/invite.js"></script>
+<script defer src="/board.js"></script>
+<script defer src="/ui.js"></script>
+</head>
+<body>
+<main>
+<header>
+ <a class="circle" aria-label="Game-Zentrale" id="home"><svg viewBox="0 0 24 24"><path d="M2 11 12 3 22 11M5 10v11h5v-7h4v7h5V10"/></svg></a>
+ <button id="title" title="Zur Tischauswahl">GAMETITLE</button>
+ <button class="circle" id="help" aria-label="Spielregeln">?</button>
+</header>
+<section class="panel" id="lobby">
+ <img src="/cover.svg" class="cover" alt="">
+ <form id="enter">
+  <h1 id="welcome"></h1><p id="subtitle"></p>
+  <label for="name">Dein Name</label><input id="name" autocomplete="nickname" required maxlength="15" placeholder="Wie heißt du?">
+  <div id="codeBox" hidden><label for="code">Tischcode</label><input id="code" maxlength="6" autocomplete="off" autocapitalize="characters" placeholder="6 Zeichen"></div>
+  <button class="primary" id="start">Tisch eröffnen</button>
+  <button class="soft" id="bot" type="submit"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="7" width="16" height="14" rx="5"/><path d="M12 7V3M10 3h4M4 13H2m18 0h2M9 12v1m6-1v1m-5 4q2 1.5 4 0"/></svg>Gegen Bot spielen</button>
+  <button class="soft" type="button" id="switch">Mit Code beitreten</button>
+  <small>Der Spielstand ist im Adminbereich sichtbar.</small>
+ </form>
+ <div id="saved"></div>
+</section>
+<section id="room" hidden>
+ <div class="top"><button id="leave">‹ Meine Tische</button><button id="share"><svg viewBox="0 0 24 24"><path d="M12 15V3m-5 5 5-5 5 5M6 11H4v10h16V11h-2"/></svg><span></span></button></div>
+ <div id="wait" class="panel" hidden>
+  <h2>Wer spielt mit?</h2><p>Dein Tischcode</p><strong id="tableCode"></strong>
+  <div id="invite" class="invite"></div>
+  <small class="waiting">Warte auf den zweiten Platz …</small>
+ </div>
+ <div id="arena" hidden>
+  <div id="players"></div>
+  <section id="surface">
+   <div id="turn" role="status"></div>
+   <div id="field"></div>
+   <div id="controls"></div>
+  </section>
+  <div id="note"></div>
+  <button id="again" class="primary" hidden></button>
+  <div class="bottom"><button id="rename">Name ändern</button><button id="history">Ergebnisse</button></div>
+ </div>
+</section>
+<p id="error" role="alert"></p>
+</main>
+<dialog id="dialog"><div class="top"><h2 id="heading"></h2><button class="circle" id="close" aria-label="Schließen">×</button></div><div id="content"></div></dialog>
+</body></html>

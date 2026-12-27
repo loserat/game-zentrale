@@ -1,0 +1,128 @@
+name: twist-games
+x-base: &base
+  image: node:24-alpine
+  read_only: true
+  security_opt: [no-new-privileges:true]
+x-game: &game
+  <<: *base
+  restart: unless-stopped
+  depends_on:
+    keys: {condition: service_completed_successfully}
+  healthcheck:
+    test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:8080/').then(r=>process.exit(r.ok?0:1))"]
+    interval: 30s
+    start_period: 15s
+    start_interval: 2s
+    timeout: 5s
+    retries: 4
+
+services:
+  keys:
+    <<: *base
+    command: node /keys.js
+    volumes:
+      - ./scripts/keys.js:/keys.js:ro
+      - sudoku:/keys/sudoku
+      - knueppel:/keys/knueppel
+      - blocksport:/keys/blocksport
+      - alien:/keys/alien
+      - quadro:/keys/quadro
+      - pets:/keys/pets
+
+  sudoku:
+    <<: *game
+    command: node /suite/server.js
+    ports: ["${TWIST_BIND:-0.0.0.0}:8098:8080"]
+    volumes:
+      - ./server.js:/suite/server.js:ro
+      - ./cleanup.js:/suite/cleanup.js:ro
+      - ./admin.html:/suite/admin.html:ro
+      - ./index.html:/suite/index.html:ro
+      - ./rewards.json:/suite/rewards.json:ro
+      - ./.admin-passwort.txt:/run/secrets/admin-password:ro
+      - sudoku:/data
+
+  knueppel:
+    <<: *game
+    command: node /suite/apps/knueppel/server.js
+    ports: ["${TWIST_BIND:-0.0.0.0}:8099:8080"]
+    environment:
+      DUELL_DATA: /data
+      DUELL_ADMIN_FILE: /run/secrets/admin-password
+      TWIST_LAN_IP: ${TWIST_LAN_IP:-}
+    volumes:
+      - ./apps/knueppel:/suite/apps/knueppel:ro
+      - ./cleanup.js:/suite/cleanup.js:ro
+      - ./shared:/suite/shared:ro
+      - ./.secrets/knueppel:/run/secrets/admin-password:ro
+      - knueppel:/data
+
+  blocksport:
+    <<: *game
+    command: node /suite/apps/blocksport/server.js
+    ports: ["${TWIST_BIND:-0.0.0.0}:8101:8080"]
+    volumes:
+      - ./apps/blocksport:/suite/apps/blocksport:ro
+      - ./cleanup.js:/suite/cleanup.js:ro
+      - ./shared:/suite/shared:ro
+      - ./.secrets/blocksport:/run/secrets/blocksport:ro
+      - blocksport:/data
+
+  ponygotchi:
+    <<: *game
+    command: node /suite/apps/pets/server.js
+    ports: ["${TWIST_BIND:-0.0.0.0}:8102:8080"]
+    environment: {TWIST_LAN_IP: "${TWIST_LAN_IP:-}"}
+    volumes:
+      - ./apps/pets:/suite/apps/pets:ro
+      - ./cleanup.js:/suite/cleanup.js:ro
+      - ./shared:/suite/shared:ro
+      - ./.secrets/ponygotchi:/run/secrets/ponygotchi:ro
+      - pets:/data
+
+  alien:
+    <<: *game
+    command: node /suite/apps/boards/server.js
+    ports: ["${TWIST_BIND:-0.0.0.0}:8103:8080"]
+    environment: {GAME: alien, TWIST_LAN_IP: "${TWIST_LAN_IP:-}"}
+    volumes:
+      - ./apps/boards:/suite/apps/boards:ro
+      - ./cleanup.js:/suite/cleanup.js:ro
+      - ./shared:/suite/shared:ro
+      - ./.secrets/alien:/run/secrets/admin-password:ro
+      - alien:/data
+
+  quadro:
+    <<: *game
+    command: node /suite/apps/boards/server.js
+    ports: ["${TWIST_BIND:-0.0.0.0}:8104:8080"]
+    environment: {GAME: quadro, TWIST_LAN_IP: "${TWIST_LAN_IP:-}"}
+    volumes:
+      - ./apps/boards:/suite/apps/boards:ro
+      - ./cleanup.js:/suite/cleanup.js:ro
+      - ./shared:/suite/shared:ro
+      - ./.secrets/quadro:/run/secrets/admin-password:ro
+      - quadro:/data
+
+  zentrale:
+    <<: *game
+    command: node /suite/apps/hub/server.js
+    ports: ["${TWIST_BIND:-0.0.0.0}:8100:8080"]
+    volumes:
+      - ./apps/hub:/suite/apps/hub:ro
+      - ./scripts/check.js:/suite/check.js:ro
+      - ./.secrets/zentrale:/run/secrets/zentrale:ro
+      - ./.secrets/knueppel:/run/secrets/knueppel:ro
+      - ./.secrets/blocksport:/run/secrets/blocksport:ro
+      - ./.secrets/ponygotchi:/run/secrets/ponygotchi:ro
+      - ./.secrets/alien:/run/secrets/alien:ro
+      - ./.secrets/quadro:/run/secrets/quadro:ro
+      - ./.admin-passwort.txt:/run/secrets/sudoku:ro
+
+volumes:
+  sudoku:
+  knueppel:
+  blocksport:
+  pets:
+  alien:
+  quadro:

@@ -1,0 +1,52 @@
+#manage{display:flex;gap:7px;align-items:center}
+#manage[aria-pressed=true]{background:#6840ce;color:#fff}
+#manageEntry{width:100%;margin-top:22px}
+#cleanup .bar{flex-wrap:wrap}
+#cleanStats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:20px 0}
+#cleanStats button{display:block;color:var(--muted);background:var(--bg);font-size:13px;border:2px solid transparent;padding:12px 4px;line-height:1.2}
+#cleanStats b{font-size:25px;display:block;margin-bottom:4px;color:var(--ink)}
+#cleanStats [aria-pressed=true]{border-color:var(--accent);background:var(--glow);color:var(--accent)}
+#cleanStats [aria-pressed=true] b{color:inherit}
+.cleanFilters{display:grid;grid-template-columns:2fr 1.15fr 1.25fr;gap:8px}
+#cleanInfo:not(:empty){font-size:14px;color:var(--red);margin-top:12px}
+.pickbar{margin-top:12px}
+#cleanup label{margin:0;cursor:pointer;min-height:44px;display:flex;align-items:center;gap:12px}
+#cleanup input[type=checkbox]{width:20px;height:20px;min-height:0;flex:none;margin:0;padding:0;accent-color:var(--accent)}
+#cleanup .cleanRow{border-top:1px solid var(--line);padding:14px 5px}
+.cleanRow img{width:64px;height:45px;object-fit:cover;border-radius:10px}
+.cleanRow span{flex:1;min-width:0;overflow-wrap:anywhere}
+.cleanRow strong{font-size:16px}
+.cleanRow small{margin-top:3px}
+.cleanRow em{color:var(--accent);font-style:normal;font-size:12px;background:var(--glow);border-radius:12px;padding:5px 10px}
+.cleanRow .locked{color:var(--green);background:var(--mint)}
+#cleanup label:has(input:disabled){cursor:default}
+.cleanRow:has(:checked){background:var(--glow)}
+#cleanActions{border-radius:18px;background:var(--card);border:1px solid var(--line);box-shadow:0 6px 24px var(--shadow);padding:12px;display:flex;gap:8px;align-items:center;position:sticky;bottom:max(10px,env(safe-area-inset-bottom));flex-wrap:wrap}
+#cleanActions strong{margin-right:auto;font-size:14px}
+button.danger,#submit.danger{background:#b01c48;color:white}
+.cleanPreview{padding:0;list-style:none;overflow:auto;max-height:30svh}
+.cleanPreview li{border-top:1px solid var(--line);padding:8px 0;font-weight:700;overflow-wrap:anywhere}
+#cleanup .empty{padding:24px 8px;text-align:center}
+@media(max-width:740px){
+ .cleanFilters{grid-template-columns:repeat(2,minmax(0,1fr))}
+ #cleanSearch{grid-column:1/-1}
+ #cleanStats{grid-template-columns:repeat(2,minmax(0,1fr))}
+ #cleanStats button{padding:9px 3px}
+ .cleanRow img{display:none}
+ #cleanup .cleanRow{display:grid;grid-template-columns:auto minmax(0,1fr);gap:6px 12px}
+ .cleanRow input{grid-row:1/3}
+ .cleanRow em{grid-column:2;justify-self:start}
+ #cleanActions strong{width:100%}
+ #cleanActions button{flex:auto;font-size:14px;padding:7px}
+ #manage{font-size:14px;padding:8px}
+ .cleanFilters select{padding-inline:7px 23px;font-size:14px}
+}
+#workspace .bar #stamp{display:block;width:auto;max-width:none;text-align:left;white-space:nowrap}
+#manage{flex:none}
+@media(max-width:740px){
+ #workspace:has(#cleanup:not([hidden])) nav button:not([data-tab=home]){display:none}
+ #workspace:has(#cleanup:not([hidden])) nav{display:block;margin:10px 0;padding:0;background:none;box-shadow:none}
+ #workspace:has(#cleanup:not([hidden])) nav button{padding:6px;color:var(--accent)}
+ #workspace:has(#cleanup:not([hidden])) nav button:before{content:'‹';margin-right:5px}
+ #workspace:has(#cleanup:not([hidden])) .bar h1{font-size:clamp(23px,6.6vw,29px)}
+}

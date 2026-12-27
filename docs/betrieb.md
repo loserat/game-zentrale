@@ -1,10 +1,17 @@
 [← Schnellstart](../README.md#schnellstart) · [Spielanleitung](spiel.md)
 
-# Betrieb im Heimnetz
+# Sudoku Twist als Einzelinstallation
+
+Für die gesamte Sammlung gilt die [Betriebsanleitung zur Game-Zentrale](sammlung.md). Hier geht es um den ursprünglichen Sudoku-Dienst.
+
+```sh
+./setup.sh
+docker compose up -d
+```
 
 ## Mit dem Handy oder Tablet verbinden
 
-1. Starte die App nach dem [Schnellstart](../README.md#schnellstart). Prüfe auf dem Rechner mit Docker, ob [das Spiel](http://localhost:8098) öffnet.
+1. Starte die App wie oben beschrieben. Prüfe auf dem Rechner mit Docker, ob [das Spiel](http://localhost:8098) öffnet.
 2. Suche die lokale IP-Adresse des Rechners in den Netzwerkeinstellungen oder in der Geräteliste des Routers.
 3. Verbinde das Handy mit demselben Heimnetz. Ersetze in `http://<IP-des-Rechners>:8098` den Platzhalter samt Klammern durch die Adresse. Auf dem Handy bezeichnet `localhost` das Handy selbst.
 4. Speichere die Adresse als Lesezeichen. Eine feste Adresszuweisung im Router hilft, sie auch nach einem Neustart beizubehalten.
@@ -37,13 +44,13 @@ Die ursprüngliche Sicherung bleibt erhalten. Beide Profile spielen anschließen
 
 | Funktion | Wirkung |
 | --- | --- |
-| Spieler | Zeigt auch ohne Live-Freigabe Name oder Gastprofil, Status, Fortschritt, Zeit, Statistiken und Punkte. Für ältere Gäste den Filter **Alle inkl. Gäste** wählen. |
-| Live-Ansicht | Zeigt während des Spiels das Feld samt Notizen, wenn unter **Spielerprofil & Live-Freigabe** die Option **Spielfeld live teilen** aktiv ist. Die Freigabe lässt sich über **Live** beenden und endet beim Neuladen. |
+| Spieler | Zeigt Name oder Gastprofil, Status, Fortschritt, Zeit, Statistiken und Punkte. Für ältere Gäste den Filter **Alle inkl. Gäste** wählen. |
+| Live-Ansicht | Zeigt während des Spiels das Feld samt Notizen. Bei Pause und Tabwechsel bleibt der letzte gespeicherte Stand sichtbar. |
 | Bonuspunkte | Legt vor der Gutschrift eine Sicherung an. Die Punkte zählen für Belohnungen. |
 | Sicherungen | Du kannst einen Zwischenstand sichern und über **Laden** das Profil zurücksetzen. Der Server sichert den aktuellen Stand vorher separat. |
 | Belohnungen | Neue Namen und Schwellen gelten für alle Profile, auch für vorhandene Punkte. Einlösungen bleiben gezählt. |
 
-**Datenschutz im Heimnetz.** Die Live-Freigabe steuert die Anzeige im Dashboard. Der Server speichert die vollständige Partie einschließlich Lösung und Notizen für die Wiederherstellung. Wer auf die Dateien des Servers zugreifen kann, kann diese Daten lesen. Auch der Belohnungskatalog ist für alle Mitspielenden sichtbar. Spielstände und Punkte entstehen im Browser. Die Rangliste ist für eine private Runde gedacht.
+**Datenschutz im Heimnetz.** Die Live-Ansicht ist während einer aktiven Partie automatisch eingeschaltet. Informiere alle Mitspielenden darüber. Der Server speichert die vollständige Partie einschließlich Lösung und Notizen für die Wiederherstellung. Wer auf die Dateien des Servers zugreifen kann, kann diese Daten lesen. Auch der Belohnungskatalog ist für alle Mitspielenden sichtbar. Spielstände und Punkte entstehen im Browser. Die Rangliste ist für eine private Runde gedacht.
 
 Die App verwendet HTTP ohne Transportverschlüsselung. Halte den Dienst im vertrauten Netzwerk. Teile weder Passwörter und Wiederherstellungscodes noch Sicherungsarchive oder Screenshots mit echten Profildaten öffentlich.
 

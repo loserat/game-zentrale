@@ -8,6 +8,7 @@ services:
       - "${SUDOKU_LISTEN:-8098}:8080"
     volumes:
       - ./server.js:/app/server.js:ro
+      - ./cleanup.js:/app/cleanup.js:ro
       - ./index.html:/app/index.html:ro
       - ./admin.html:/app/admin.html:ro
       - type: bind

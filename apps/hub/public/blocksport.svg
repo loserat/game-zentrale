@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 240">
+ <defs>
+  <linearGradient id="sky" x2="1" y2=".6"><stop stop-color="#132f89"/><stop offset="1" stop-color="#347df4"/></linearGradient>
+  <linearGradient id="face" x2=".2" y2="1"><stop stop-color="white" stop-opacity=".36"/><stop offset="1" stop-color="white" stop-opacity="0"/></linearGradient>
+  <pattern id="dots" width="17" height="17" patternUnits="userSpaceOnUse"><circle cx="7" cy="7" r="1.6" fill="#b3deff" opacity=".23"/></pattern>
+  <g id="brick">
+   <rect y="11" width="78" height="76" rx="16" fill="#152358" opacity=".45"/>
+   <rect y="6" width="78" height="77" rx="16" fill="currentColor"/>
+   <rect y="6" width="78" height="77" rx="16" fill="#121865" opacity=".33"/>
+   <rect width="78" height="73" rx="16" fill="currentColor"/>
+   <rect width="78" height="73" rx="16" fill="url(#face)"/>
+   <rect x="11" y="5" width="46" height="6" rx="3" fill="white" opacity=".5"/>
+  </g>
+  <g id="pink" color="#ff5060"><use href="#brick"/><path d="M39 18 58 37 39 56 20 37Z" fill="#c32656" opacity=".66"/></g>
+  <g id="cyan" color="#22daf9"><use href="#brick"/><circle cx="39" cy="37" r="16" fill="#059fce"/></g>
+  <g id="purple" color="#9d71ff"><use href="#brick"/><path d="M39 15 46 30 62 37 46 44 39 60 32 44 16 37 32 30Z" fill="#7244e4"/></g>
+  <g id="gold" color="#ffba21"><use href="#brick"/><path d="M41 14 21 41h15l-5 20 27-30H43l9-17Z" fill="#f8851e"/></g>
+  <path id="star" d="M0-15Q3-3 15 0Q3 3 0 15Q-3 3-15 0Q-3-3 0-15" fill="#e1ff6a"/>
+ </defs>
+ <rect width="480" height="240" fill="url(#sky)"/>
+ <rect width="480" height="240" fill="url(#dots)"/>
+ <path d="M-65 240 130 0h48L-17 240zm75 0L205 0h12L22 240zm247 0L452 0h99L356 240Z" fill="#82ddff" opacity=".16"/>
+ <g transform="translate(152 40) rotate(-12 105 85)">
+  <use href="#pink"/><use href="#pink" y="84"/><use href="#gold" x="80" y="84"/><use href="#cyan" x="160" y="84"/><use href="#cyan" x="160"/>
+ </g>
+ <use href="#purple" transform="translate(220 -15) rotate(9) scale(.93)"/>
+ <use href="#gold" transform="translate(17 98) rotate(-19) scale(.7)"/>
+ <use href="#pink" transform="translate(410 155) rotate(14) scale(.63)"/>
+ <use href="#star" x="110" y="50"/><use href="#star" x="389" y="90"/><use href="#star" x="70" y="205"/>
+ <g stroke="#c3ffff" stroke-width="5" stroke-linecap="round"><path d="m99 118 26 6m-30 20 30-7M381 39l15-19m-4 35 25-7"/></g>
+</svg>

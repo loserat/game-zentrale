@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Knüppel · Adminbereich</title>
+<link rel="icon" href="/icon.svg">
+<link rel="stylesheet" href="/admin.css">
+<script defer src="/rules.js"></script>
+<script defer src="/admin.js"></script>
+</head>
+<body>
+<header><div class="wrap bar">
+  <a href="/" class="brand"><img width="39" height="39" src="/icon.svg" alt="">Knüppel</a>
+  <span class="tag">Admin</span>
+  <span id="live" role="status"></span>
+  <button id="logout" hidden>Abmelden</button>
+</div></header>
+<main class="wrap">
+  <form id="login" class="panel">
+    <img width="64" height="64" src="/icon.svg" alt="">
+    <h1>Adminbereich</h1>
+    <p>Hier siehst du die WLAN-Tische und den Verlauf eurer Partien.</p>
+    <label for="password">Admin-Passwort</label>
+    <input id="password" type="password" autocomplete="current-password" required>
+    <button class="primary">Anmelden</button>
+    <p role="alert" id="error"></p>
+  </form>
+  <div id="board" hidden>
+    <h1>Spielübersicht</h1>
+    <div id="stats"></div>
+    <div class="columns">
+      <section class="panel tables">
+        <h2>WLAN-Tische</h2>
+        <input id="search" type="search" aria-label="Name oder Tischcode" placeholder="Name, Code">
+        <select id="filter" aria-label="Tische filtern">
+          <option value="all">Alle Tische</option><option value="online">Mit Verbindung</option>
+          <option value="waiting">Warten auf Beitritt</option><option value="playing">Laufende Partien</option>
+          <option value="done">Beendete Partien</option>
+        </select>
+        <div id="list"></div>
+      </section>
+      <section id="detail" class="panel" aria-label="Tischdetails">
+        <div id="summary"></div>
+        <nav hidden><button data-tab="scores">Wertung</button><button data-tab="log">Verlauf</button><button data-tab="results">Ergebnisse</button></nav>
+        <div id="view"></div>
+      </section>
+    </div>
+    <footer>Die Übersicht aktualisiert sich alle zwei Sekunden. Ein Platz gilt nach zehn Sekunden ohne Kontakt als offline. Lokale Spiele bleiben auf dem jeweiligen Gerät.</footer>
+  </div>
+</main>
+</body>
+</html>

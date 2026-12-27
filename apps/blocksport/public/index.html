@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#eff3ff">
+<title>Blocksport · Game-Zentrale</title>
+<link rel="icon" href="/icon.svg">
+<link rel="stylesheet" href="/sport.css">
+<script defer src="/arena.js"></script>
+<script defer src="/play.js"></script>
+</head>
+<body>
+<main>
+<header>
+ <a id="home" class="circle" aria-label="Zur Game-Zentrale" title="Game-Zentrale" data-icon="home"></a>
+ <h1><img src="/icon.svg" width="42" height="42" alt="">Block<span>sport</span></h1>
+ <button class="circle" id="rank" aria-label="WLAN-Bestenliste" title="Bestenliste" data-icon="cup"></button>
+ <button class="circle" id="help" aria-label="Spielregeln" title="Spielregeln" data-icon="help"></button>
+ <button class="circle" id="pause" aria-label="Pause" title="Pause" data-icon="pause" disabled></button>
+</header>
+<section class="layout" aria-label="Spiel">
+ <aside class="score card">
+  <div class="points"><small>Punkte</small><b id="points">0</b></div>
+  <div class="record"><small><i data-icon="cup"></i>Rekord</small><b id="best">0</b></div>
+  <div class="level"><small>Level</small><b id="level">1</b><progress id="progress" max="10" value="0" aria-label="Nächstes Level"></progress></div>
+ </aside>
+ <aside class="stats card">
+  <h2>Diese Runde</h2>
+  <div><i data-icon="line"></i>Reihen<b id="lines">0</b></div>
+  <div><i data-icon="group"></i>Gruppen<b id="groups">0</b></div>
+  <div><i data-icon="bolt"></i>Beste Kombo<b id="chain">–</b></div>
+ </aside>
+ <section class="court" aria-label="Blockspielfeld">
+  <canvas id="board" width="640" height="1040" aria-label="Spielfeld mit acht Spalten und dreizehn Zeilen"></canvas>
+  <div class="banner" id="burst" role="status" hidden></div>
+  <form id="start" class="panel">
+   <h2 id="title">Bereit?</h2>
+   <p id="subtitle">Bilde volle Reihen oder verbinde fünf Blöcke derselben Farbe.</p>
+   <input id="name" aria-label="Dein Name" placeholder="Dein Name" maxlength="18" autocomplete="nickname" required pattern=".*\S.*">
+   <button id="go" class="primary" data-icon="go">Losspielen</button>
+   <button type="button" class="link" id="restart" hidden>Neu starten</button>
+   <small id="shared">Name und Rekord in der WLAN-Liste. Der Admin sieht deinen Spielstand.</small>
+  </form>
+ </section>
+ <aside class="next card"><small>Danach</small><canvas id="next" width="200" height="144" aria-label="Nächster Stein"></canvas></aside>
+ <aside class="guide card"><h2>Steuerung</h2>
+  <div><span>Verschieben</span><kbd>←</kbd><kbd>→</kbd></div>
+  <div><span>Drehen</span><kbd>↑</kbd></div>
+  <div><span>Schneller</span><kbd>↓</kbd></div>
+  <div><span>Fallen lassen</span><kbd>Leertaste</kbd></div>
+  <div><span>Pause</span><kbd>P</kbd></div>
+ </aside>
+ <section class="buttons" aria-label="Steuerung">
+  <button data-key="left" data-icon="left" aria-label="Nach links"></button>
+  <button data-key="right" data-icon="right" aria-label="Nach rechts"></button>
+  <button data-key="rotate" data-icon="rotate" aria-label="Drehen"></button>
+  <button data-key="down" data-icon="down" aria-label="Schneller"></button>
+  <button data-key="drop" data-icon="drop" aria-label="Fallen lassen"></button>
+ </section>
+ <footer><span id="who"></span><span id="sync"></span></footer>
+</section>
+</main>
+<dialog id="modal" aria-labelledby="heading">
+ <div class="top"><h2 id="heading"></h2><button class="circle" id="close" aria-label="Schließen" data-icon="close"></button></div>
+ <div id="content"></div>
+</dialog>
+</body></html>

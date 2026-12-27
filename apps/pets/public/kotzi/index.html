@@ -1,0 +1,160 @@
+<!doctype html>
+<html lang="de" data-pet="cat">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#e2f5ee">
+<title>KotZi · Mein Katzenzimmer</title>
+<link rel="icon" href="/kotzi/icon.svg">
+<link rel="stylesheet" href="/pony.css">
+<link rel="stylesheet" href="/kotzi/kotzi.css">
+<link rel="manifest" href="/kotzi/app.webmanifest">
+<script defer src="/qr.js"></script>
+<script defer src="/pony.js"></script>
+</head>
+<body>
+<svg xmlns="http://www.w3.org/2000/svg" class="icons" aria-hidden="true">
+ <symbol id="home" viewBox="0 0 24 24"><path d="M2 11 12 3 22 11M5 10v11h5v-7h4v7h5V10"/></symbol>
+ <symbol id="sound" viewBox="0 0 24 24"><path d="M2 9h4l6-5v16l-6-5H2ZM16 8q4 4 0 8m3-11q7 7 0 14"/></symbol>
+ <symbol id="mute" viewBox="0 0 24 24"><path d="M2 9h4l6-5v16l-6-5H2Zm14 0 6 6m-6 0 6-6"/></symbol>
+ <symbol id="info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9 9a3 3 0 1 1 5 2q-2 1-2 3m0 3h.01"/></symbol>
+ <symbol id="send" viewBox="0 0 24 24"><circle cx="18" cy="5" r="3"/><circle cx="18" cy="19" r="3"/><circle cx="5" cy="12" r="3"/><path d="m8 10 7-4M8 14l7 4"/></symbol>
+ <symbol id="edit" viewBox="0 0 24 24"><path d="M4 16 17 3q2-2 4 0t0 4L8 20l-5 1Z M15 6l4 4"/></symbol>
+ <symbol id="stable" viewBox="0 0 24 24"><path d="M3 12V3L9 7Q12 6 15 7L21 3V13C21 24 3 24 3 12ZM8 12H8.2M16 12H16.2M11 15H13"/></symbol>
+ <symbol id="heart" viewBox="0 0 48 48"><path d="M24 43C-17 16 14 -5 24 12C35 -5 64 16 24 43" fill="#f35c87"/><path d="M6 17Q10 1 24 12Q37 1 42 17Q34 10 24 20Q15 9 6 17" fill="#ff91a9"/><path d="M11 19q0-5 6-6" fill="none" stroke="#fff1ee" stroke-width="4" stroke-linecap="round"/></symbol>
+ <symbol id="kibble" viewBox="0 0 48 48"><path d="M7 25Q3 14 16 15Q16 3 27 9Q32 5 37 15Q45 13 43 23Z" fill="#ad653f"/><path d="M13 18L18 17M25 14L27 17M36 21L39 18" fill="none" stroke="#fcbb6f" stroke-width="5"/><path d="M2 21H46L40 40Q22 45 8 40" fill="#64c8c0"/><rect x="1" y="20" width="46" height="6" rx="3" fill="#299c9d"/><path d="M24 39Q8 27 24 31Q39 27 24 39" fill="#fff9cd"/></symbol>
+ <symbol id="meal" viewBox="0 0 48 48"><path d="M7 10H41V39Q24 47 7 39Z" fill="#ffb747"/><ellipse cx="24" cy="10" rx="17" ry="7" fill="#feefe7"/><ellipse cx="24" cy="11" rx="14" ry="5" fill="#d87955"/><path d="M8 39Q24 45 40 39" stroke="#ac9c98" stroke-width="5"/><path d="M13 27Q21 15 31 25L37 21V33L31 29Q20 38 13 27" fill="#fff9ec"/><circle cx="18" cy="26" r="1.5" fill="#863b34"/></symbol>
+ <symbol id="fish" viewBox="0 0 48 48"><path d="M34 22Q39 15 46 12Q42 24 46 36Q39 34 34 27" fill="#3ba5bd"/><path d="M15 14L23 7L30 15M14 33L25 40L30 32" fill="#2995b4"/><path d="M1 24Q15 1 39 24Q18 47 1 24" fill="#55c8d3"/><path d="M1 24Q17 31 39 24Q18 47 1 24" fill="#b9f4e3"/><circle cx="11" cy="22" r="3" fill="#343663"/><path d="M17 16Q21 21 17 29M24 19Q28 22 24 27" stroke="#288daa" fill="none" stroke-width="3"/></symbol>
+ <symbol id="treat" viewBox="0 0 48 48"><path d="M24 43Q-6 28 6 11Q12 2 24 11Q38 0 44 14Q50 29 24 43" fill="#bd6636"/><path d="M24 39Q-3 23 7 10Q14 2 24 11Q37 0 43 12Q48 24 24 39" fill="#f3a64a"/><g fill="#ffe59e"><circle cx="15" cy="17" r="3"/><circle cx="23" cy="14" r="3"/><circle cx="31" cy="17" r="3"/><path d="M16 26Q24 13 32 26Q34 31 24 29Q13 31 16 26"/></g></symbol>
+ <symbol id="ball" viewBox="0 0 48 48"><path d="M19 34Q8 45 22 44T38 40Q44 35 46 41" fill="none" stroke="#c14a79" stroke-width="3"/><circle cx="21" cy="21" r="18" fill="#ed6796"/><path d="M6 17Q31 12 35 31M7 23Q22 18 31 35M17 5Q15 9 15 14M25 5Q22 10 22 16M8 32Q12 24 20 24M15 36Q18 29 26 28" stroke="#ffbad0" fill="none" stroke-width="3"/></symbol>
+ <symbol id="moon" viewBox="0 0 48 48"><path d="M25 4Q13 25 32 32Q39 34 46 29Q36 51 15 43C-5 34 2 6 25 4" fill="#ffbf3c"/><path d="M22 8Q0 23 14 39Q-2 30 10 13Z" fill="#ffe998"/><path d="m36 4 3 6 7 1-5 5 1 7-6-3-7 3 1-7-5-5 8-1Z" fill="#ac84ed"/></symbol>
+ <symbol id="sun" viewBox="0 0 48 48"><circle cx="24" cy="24" r="14" fill="#ffb823"/><path d="M24 1v5m0 36v5M1 24h5m36 0h5M8 8l4 4m24 24 4 4M8 40l4-4m24-24 4-4" stroke="#f59122" stroke-width="3" stroke-linecap="round"/></symbol>
+</svg>
+<main>
+<header>
+ <a class="circle" id="back" title="Game-Zentrale" aria-label="Zur Game-Zentrale"><svg><use href="#home"/></svg></a>
+ <h1>Kot<span>Zi</span></h1>
+ <button class="circle" id="barn" title="Meine Katzen" aria-label="Meine Katzen"><svg><use href="#stable"/></svg></button>
+ <button class="circle" id="voice" aria-pressed="false" title="Stimme und dein Rufname" aria-label="Stimme und dein Rufname"><svg><use href="#mute"/></svg></button>
+ <button class="circle" id="help" title="Hilfe" aria-label="Hilfe"><svg><use href="#info"/></svg></button>
+</header>
+<section class="postcard">
+ <div id="scene">
+  <div id="sky"></div><div class="stars">✦　 ˚　✧<br>　✧　　　✦</div>
+  <div id="speech" role="status">Wie soll ich heißen?</div>
+  <button id="pony" aria-label="Katze streicheln">
+<svg id="foal" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 440 380" aria-hidden="true">
+ <defs>
+  <linearGradient id="fur" x1=".3" x2=".6" y2="1">
+   <stop class="light" stop-color="#ffce88"/><stop class="coat" offset=".55" stop-color="#ffa34b"/><stop class="shade" offset="1" stop-color="#df7132"/>
+  </linearGradient>
+  <linearGradient id="cream" x2="0" y2="1"><stop stop-color="#fffef6"/><stop offset="1" stop-color="#ffe8cf"/></linearGradient>
+  <linearGradient id="pillow" x2="0" y2="1"><stop stop-color="#f8a495"/><stop offset="1" stop-color="#d65d69"/></linearGradient>
+  <linearGradient id="iris" x2="0" y2="1"><stop stop-color="#252339"/><stop offset=".65" stop-color="#36364b"/><stop offset="1" stop-color="#54b8a5"/></linearGradient>
+  <radialGradient id="cheek"><stop stop-color="#ff8282"/><stop offset="1" stop-color="#ff9595" stop-opacity="0"/></radialGradient>
+  <g id="eye">
+   <ellipse rx="25" ry="29" fill="#ffffec"/>
+   <ellipse rx="23" ry="27.5" cy="-2" fill="url(#iris)"/>
+   <ellipse rx="16.5" ry="23" cy="-4" fill="#282137"/>
+   <circle cx="-8" cy="-14" r="7" fill="white"/><circle cx="9" cy="8" r="3.5" fill="#fffdf3"/>
+   <path d="M-25 -9Q-19 -37 6 -29Q22 -25 24 -7" fill="none" stroke="#43293a" stroke-width="4.5"/>
+  </g>
+  <g id="sock">
+   <path d="M-27 4C-23 -22 22 -21 26 1Q30 18 2 17Q-30 20 -27 4" fill="url(#cream)"/>
+   <path d="M-9 16Q-11 12 -9 8M7 16Q5 11 8 8" stroke="#dfae99" stroke-width="3" fill="none"/>
+  </g>
+ </defs>
+ <ellipse cx="221" cy="348" rx="201" ry="30" fill="#824239" opacity=".21"/>
+ <path d="M15 314C15 249 414 247 423 310Q441 368 218 367Q7 367 15 314" fill="url(#pillow)"/>
+ <ellipse cx="219" cy="309" rx="204" ry="44" fill="#ffb5a0" stroke="#ffe0bd" stroke-width="5"/>
+ <path d="M30 337Q60 358 221 359T410 337" fill="none" stroke="#ffbba4" stroke-width="3" stroke-dasharray="6 8"/>
+ <ellipse cx="211" cy="314" rx="147" ry="24" fill="#a5464e" opacity=".31"/>
+ <g id="bounce">
+  <g id="tail">
+   <path d="M255 284C312 329 399 303 383 225Q379 196 349 199" fill="none" stroke="url(#fur)" stroke-width="42" stroke-linecap="round"/>
+   <path class="stripe" d="M365 241Q385 234 406 243L404 259Q385 251 363 258ZM340 286Q355 298 356 316L340 321Q339 306 325 293Z" fill="#cd662d"/>
+   <path d="M353 199Q366 198 372 205" stroke="#fff0db" stroke-width="42" stroke-linecap="round"/>
+  </g>
+  <path d="M141 198C122 230 99 252 92 281Q78 326 207 323T319 279Q306 231 277 198" fill="url(#fur)"/>
+  <ellipse cx="204" cy="263" rx="61" ry="60" fill="url(#cream)"/>
+  <path class="stripe" d="M99 264Q137 268 124 278Q114 281 94 278ZM307 255Q276 257 283 267Q293 272 314 267Z" fill="#d86c2f"/>
+  <use href="#sock" transform="translate(121 303) scale(.92)"/><use href="#sock" transform="translate(290 303) scale(.92)"/>
+  <g id="frontLeg">
+   <path d="M126 229Q129 291 145 315L181 311Q177 254 166 232" fill="url(#fur)"/>
+   <use href="#sock" x="163" y="311"/>
+  </g>
+  <path d="M282 229Q281 291 266 315L230 311Q234 254 245 232" fill="url(#fur)"/>
+  <use href="#sock" x="248" y="311"/>
+  <path d="M129 210Q206 245 279 209L272 235Q211 267 137 235Z" fill="#117c79"/>
+  <circle cx="205" cy="251" r="15" fill="#cf8331"/><circle cx="205" cy="248" r="15" fill="#ffcf50"/>
+  <circle cx="201" cy="242" r="4" fill="#fff2a1"/><path d="M192 251H218M205 252V261" stroke="#aa612e" stroke-width="3"/>
+  <g id="head">
+   <g id="ear">
+    <path d="M81 118Q53 47 76 11C85 0 141 31 162 62Z" fill="url(#fur)"/>
+    <path d="M91 96Q72 53 84 27Q105 30 143 66" fill="#f58980"/>
+    <path d="M89 82L95 58L104 74L115 65L119 84" fill="#ffe1c1"/>
+   </g>
+   <g transform="translate(410 0) scale(-1 1)">
+    <path d="M81 118Q53 47 76 11C85 0 141 31 162 62Z" fill="url(#fur)"/>
+    <path d="M91 96Q72 53 84 27Q105 30 143 66" fill="#f58980"/>
+    <path d="M89 82L95 58L104 74L115 65L119 84" fill="#ffe1c1"/>
+   </g>
+   <path d="M72 138C75 78 132 35 205 35S335 79 338 138L348 129Q350 146 341 156L351 154Q339 230 205 235T59 154L69 156Q60 146 62 129Z" fill="url(#fur)"/>
+   <path class="stripe" d="M165 39Q174 76 182 74Q192 73 183 36ZM194 35Q199 92 205 92Q213 91 217 35ZM228 36Q217 75 228 74Q237 76 245 39ZM78 112Q113 117 101 129Q95 133 74 128ZM67 155Q104 143 96 162Q91 168 67 172ZM332 112Q297 117 309 129Q315 133 336 128ZM343 155Q306 143 314 162Q319 168 343 172Z" fill="#d87035"/>
+   <path d="M75 186Q115 202 156 176Q190 157 199 118Q205 98 211 118Q220 157 254 176Q295 202 335 186Q314 233 205 235T75 186" fill="url(#cream)"/>
+   <ellipse cx="115" cy="172" rx="30" ry="15" fill="url(#cheek)"/>
+   <ellipse cx="295" cy="172" rx="30" ry="15" fill="url(#cheek)"/>
+   <path d="M116 99Q129 90 140 95M270 95Q281 90 294 99" stroke="#824739" stroke-opacity=".65" stroke-width="5" fill="none"/>
+   <g id="eyes"><use href="#eye" x="141" y="138"/><use href="#eye" x="269" y="138"/></g>
+   <path id="closed" d="M119 145Q142 118 163 145M247 145Q269 118 291 145" fill="none" stroke="#422639" stroke-width="8"/>
+   <g fill="none" stroke="#684546" stroke-width="3.5">
+    <path d="M101 170L33 159M101 181L28 188M106 192L49 213M309 170L377 159M309 181L382 188M304 192L361 213"/>
+   </g>
+   <g fill="#fff8e9"><ellipse cx="188" cy="179" rx="25" ry="20"/><ellipse cx="222" cy="179" rx="25" ry="20"/></g>
+   <g id="grin"><path d="M185 181Q205 172 225 181Q223 207 205 207T185 181" fill="#713345"/><path d="M192 199Q206 185 218 199Q206 216 192 199" fill="#ff94a0"/></g>
+   <path id="smile" d="M205 168V179Q191 193 180 179M205 179Q219 193 230 179" fill="none" stroke="#673642" stroke-width="4.5"/>
+   <path d="M193 162Q194 155 205 156T217 162Q216 167 205 173Q194 167 193 162" fill="#d26573"/>
+   <path d="M198 161H205" stroke="#ffb6a8" stroke-width="3"/>
+  </g>
+ </g>
+</svg>
+  </button>
+  <div id="zzz" aria-hidden="true">z Z</div>
+  <div id="prop" aria-hidden="true"></div>
+  <div id="effects" aria-hidden="true"></div>
+ </div>
+ <div id="panel">
+  <form id="adopt">
+   <h2>Dein kleines Kätzchen</h2>
+   <div id="coats" role="group" aria-label="Fellfarbe">
+    <button type="button" data-coat="tiger" aria-pressed="true"><i></i>Tiger</button>
+    <button type="button" data-coat="silver" aria-pressed="false"><i></i>Silber</button>
+    <button type="button" data-coat="tux" aria-pressed="false"><i></i>Smoky</button>
+   </div>
+   <label for="nickname">Katzenname</label>
+   <div class="entry"><input id="nickname" autocomplete="off" placeholder="z. B. Mochi" maxlength="18" required><button type="button" id="idea" aria-label="Namensvorschlag" title="Namensvorschlag">✦</button></div>
+   <button class="primary" id="confirm">Einziehen lassen</button>
+   <button type="button" id="cancel" hidden>Zurück</button>
+   <small id="privacy">Im Adminbereich sind deine Katze und ihre Werte sichtbar.</small>
+  </form>
+  <section id="care" hidden>
+   <div class="row"><button id="rename" title="Name und Fell ändern"><b id="ponyName"></b><svg><use href="#edit"/></svg></button>
+    <button id="share" aria-label="Katze teilen" title="Katze teilen"><svg><use href="#send"/></svg>Teilen</button>
+   </div>
+   <div class="friend"><svg class="art"><use href="#heart"/></svg><span id="level"></span><span id="bond"></span></div>
+   <div id="meters"></div>
+   <div id="actions">
+    <button id="feed"><svg class="art"><use href="#fish"/></svg>Füttern</button>
+    <button id="pet"><svg class="art"><use href="#heart"/></svg>Streicheln</button>
+    <button id="play"><svg class="art"><use href="#ball"/></svg>Spielen</button>
+    <button id="sleep"><svg class="art"><use href="#moon"/></svg><span>Schlafen</span></button>
+   </div>
+   <button id="shop"><svg class="art"><use href="#treat"/></svg>Futterladen <b id="balance"></b><span>›</span></button>
+   <small id="saved"></small>
+  </section>
+  <p id="error" role="alert"></p>
+ </div>
+</section>
+</main>
+<dialog id="dialog" aria-labelledby="heading"><div class="row"><h2 id="heading"></h2><button class="circle" id="close" aria-label="Schließen">×</button></div><div id="content"></div></dialog>
+</body></html>

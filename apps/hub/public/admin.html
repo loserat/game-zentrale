@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Verwaltung · Game-Zentrale</title>
+  <link rel="icon" href="/icon.svg">
+  <link rel="stylesheet" href="/style.css">
+  <link rel="stylesheet" href="/verwaltung.css">
+  <link rel="stylesheet" href="/pflege.css">
+  <script defer src="/pflege.js"></script>
+  <script defer src="/verwaltung.js"></script>
+</head>
+<body>
+  <header>
+    <a class="brand" href="/"><img src="/icon.svg" width="40" height="40" alt="">Game-Zentrale</a>
+    <button id="logout" hidden>Abmelden</button>
+  </header>
+  <main>
+    <form id="login" class="card" hidden>
+      <div class="artwork"><img src="/sudoku.svg" alt=""><img src="/knueppel.svg" alt=""><img src="/blocksport.svg" alt=""><img src="/ponygotchi.svg" alt=""><img src="/kotzi.svg" alt=""><img src="/alien.svg" alt=""><img src="/quadro.svg" alt=""></div>
+      <h1>Spiele verwalten</h1>
+      <p>Ein Zugang für alle sieben Spiele.</p>
+      <label for="password">Admin-Passwort der Zentrale</label>
+      <input id="password" type="password" autocomplete="current-password" required>
+      <button class="primary">Anmelden</button>
+      <p role="alert" id="error"></p>
+    </form>
+    <section id="workspace" hidden>
+      <div class="bar"><div><h1>Verwaltung</h1><small id="stamp"></small></div>
+        <button data-tab="cleanup" id="manage"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M9 6V3h6v3M6 6l1 15h10l1-15M10 10v7m4-7v7"/></svg>Aufräumen</button>
+      </div>
+      <nav aria-label="Verwaltung">
+        <button data-tab="home">Übersicht</button>
+        <button data-tab="sudoku">Sudoku Twist</button>
+        <button data-tab="knueppel">Knüppel</button>
+        <button data-tab="blocksport">Blocksport</button>
+        <button data-tab="ponygotchi">Ponygotchi</button>
+        <button data-tab="kotzi">KotZi</button>
+        <button data-tab="alien">Alien ärgert sich</button>
+        <button data-tab="quadro">quadro4quatschi</button>
+      </nav>
+      <section class="card" id="claims" aria-label="Eingelöste Belohnungen" hidden></section>
+      <section id="cleanup" hidden class="card" aria-label="Daten aufräumen">
+        <div class="bar"><h2>Daten aufräumen</h2><button id="reloadClean">Aktualisieren</button></div>
+        <p>Wähle Profile, Tiere oder ganze Tische aus. Im Papierkorb kannst du sie zurückholen. Hier wird nichts automatisch gelöscht.</p>
+        <div id="cleanStats"></div>
+        <div class="cleanFilters">
+          <input type="search" id="cleanSearch" placeholder="Name, ID oder Tischcode" aria-label="Eintrag suchen">
+          <select id="cleanGame" aria-label="Spiel auswählen"></select>
+          <select id="cleanType" aria-label="Status und Alter">
+            <option value="all">Alle Einträge</option><option value="7">Seit 7 Tagen inaktiv</option>
+            <option value="30">Seit 30 Tagen inaktiv</option><option value="90">Seit 90 Tagen inaktiv</option>
+            <option value="guest">Sudoku-Gäste ohne Fortschritt</option><option value="done">Beendet</option><option value="waiting">Warten auf Gast</option>
+          </select>
+        </div>
+        <div id="cleanInfo" role="status"></div>
+        <div class="bar pickbar"><label><input id="cleanAll" type="checkbox">Alle wählbaren</label><small id="cleanCount"></small></div>
+        <div id="cleanRows"></div>
+        <div id="cleanActions" hidden>
+          <strong id="selection"></strong>
+          <button id="undoClean">Zurückholen</button>
+          <button class="danger" id="dropClean">In den Papierkorb</button>
+        </div>
+        <details><summary>Welche Daten sind betroffen?</summary>
+          <p>Bei Tischen gilt die Auswahl für beide Plätze und die früheren Ergebnisse. Bei Sudoku gehören die Profilsicherungen dazu. Beim Entfernen eines Tiers entfällt sein Futterkorb. Ausgegebene Punkte werden nicht erstattet.</p>
+          <p>Aktive Einträge und offene Belohnungen sind gesperrt. Der Gästefilter zeigt namenlose Sudoku-Profile ohne sichtbaren Fortschritt und ohne Sicherungen. Schließe das Spiel und warte eine Minute. Die Inaktivität richtet sich nach dem letzten bekannten Kontakt oder Speicherstand. Eine angefangene Partie kann noch gebraucht werden.</p>
+          <p>Die Speichergröße umfasst Spielstände und zugehörige Sicherungen. Lokale Browserdaten, externe Sicherungen und das Futterkonto bleiben erhalten.</p>
+        </details>
+      </section>
+      <div id="home" class="columns"></div>
+      <section id="game" hidden>
+        <div class="filters">
+          <input type="search" id="search" aria-label="Suchen">
+          <select id="filter" aria-label="Filtern"></select>
+          <button id="rewards">Belohnungen</button>
+        </div>
+        <div class="columns split">
+          <div id="list"></div>
+          <article id="detail" class="card"></article>
+        </div>
+      </section>
+      <p id="notice" role="status"></p>
+    </section>
+  </main>
+  <dialog id="dialog">
+    <form id="action">
+      <div class="bar"><h2 id="title"></h2><button id="close" type="button" aria-label="Schließen">×</button></div>
+      <div id="fields"></div>
+      <p id="problem" role="alert"></p>
+      <button class="primary" id="submit">Bestätigen</button>
+    </form>
+  </dialog>
+</body>
+</html>

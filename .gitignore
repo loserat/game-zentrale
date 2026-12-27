@@ -21,3 +21,17 @@
 *.p12
 node_modules/
 .DS_Store
+
+# Local configuration, saved games, credentials and database journals
+.secrets/
+.*-passwort.txt
+lan-host.txt
+*-QR.png
+backups/
+data/
+.papierkorb/
+*.sqlite*
+*.db
+.pony-*
+.envrc
+*.local

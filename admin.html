@@ -95,6 +95,22 @@ dialog .cancel{width:100%;margin-top:8px;background:transparent}
 #notice{position:fixed;bottom:15px;left:50%;transform:translateX(-50%);background:var(--ink);padding:12px 18px;border-radius:18px;color:white;width:max-content;max-width:92%}
 @media(max-width:850px){.columns{grid-template-columns:1fr}.wrap{max-width:620px}#list{max-height:42svh}.title h1{font-size:27px}}
 @media(max-width:580px){header{margin-bottom:18px}header .wrap{flex-wrap:wrap;gap:4px;padding:10px 0}.brand{font-size:18px}.logo{width:30px;height:30px}#fresh{display:block;font-size:11px}.card{padding:14px}.title{gap:12px;margin-bottom:12px}.menu{width:100%;gap:0}.menu button{flex:1;padding:7px 5px;font-size:13px}#overview div{padding:10px 7px}#overview span{font-size:11px}#overview b{font-size:23px}.person{gap:8px;padding:11px 5px}.flex>div,.person>span{min-width:0}.person strong{font-size:14px}.person small,.status{font-size:11px}.filters{grid-template-columns:1fr}.kpis b{font-size:15px}.kpis small{font-size:11px}.buttons button{padding:8px}.row{font-size:13px}.row b{white-space:normal}.avatar{width:33px;height:33px;font-size:16px}.person{grid-template-columns:33px 1fr auto}#account{gap:6px;flex-wrap:wrap}#logout{font-size:12px;padding:6px 9px;min-height:34px}}
+#claims{margin:0 0 18px;padding:16px 20px;overflow-wrap:anywhere}
+#claims h2{color:var(--accent,var(--purple));font-size:18px}
+#claims .claim{display:flex;align-items:center;gap:12px;border-top:1px solid var(--line);margin-top:11px;padding-top:11px}
+#claims .claim>div{flex:1;min-width:0}
+#claims small{display:block;margin-top:3px}
+#claims [data-due]{font-variant-numeric:tabular-nums;font-size:15px;letter-spacing:.01em;color:var(--accent,var(--purple));background:var(--glow,var(--lav));border-radius:11px;padding:8px 11px}
+#claims [data-due].late{color:var(--red,#ad1540);background:var(--blush,#ffe8ee)}
+#claims button{color:#fff;background:#14745b;min-height:42px}
+#claims details{margin-top:10px;font-size:14px}
+#claims summary{cursor:pointer;color:var(--muted,var(--sub))}
+@media(max-width:740px){
+ #claims{padding:14px}
+ #claims .claim{flex-wrap:wrap;justify-content:space-between;gap:8px}
+ #claims .claim>div{flex-basis:100%}
+ #claims [data-due]{font-size:14px;padding:8px}
+}
 </style>
 </head>
 <body>
@@ -113,6 +129,7 @@ dialog .cancel{width:100%;margin-top:8px;background:transparent}
 <button id="playersTab" class="selected">Spieler</button><button id="rankTab">Rangliste</button><button id="rewardTab">Belohnungen</button>
 </nav></div>
 <p class="error" id="error" role="alert"></p>
+<section class="card" id="claims" aria-label="Eingelöste Belohnungen" hidden></section>
 <div id="players" class="columns">
 <section class="card"><div id="overview"></div>
 <div class="filters"><input type="search" id="search" aria-label="Spieler suchen" placeholder="Name oder Profil-ID"><select id="filter" aria-label="Spielerauswahl">
@@ -143,6 +160,57 @@ const status=p=>'<span class="status '+p.status+'">'+(p.live?'Live · ':'')+stat
 const row=(a,b)=>'<div class="row"><span>'+a+'</span><b>'+b+'</b></div>'
 const online=p=>['playing','paused','done'].includes(p.status)
 let token=sessionStorage.getItem('adminSession'),data={players:[],catalog:[]},selected=null,detail=null,tab='playersTab',busy=false,action,toastTimer
+// Display times are based on the server clock. Polling, sleep and reload never restart a deadline.
+let claims=[],clockDelta=0
+function tickClaims(){
+ const now=Date.now()+clockDelta
+ for(const el of $('claims').querySelectorAll('[data-due]')){
+  const left=Number(el.dataset.due)-now
+  const seconds=Math.ceil(Math.abs(left)/1000)
+  const time=[Math.floor(seconds/3600),Math.floor(seconds/60)%60,seconds%60].map(n=>String(n).padStart(2,'0')).join(':')
+  el.textContent=(left>0?'Noch ':'Überfällig seit ')+time
+  el.classList.toggle('late',left<=0)
+ }
+}
+function showClaims(result){
+ const box=$('claims')
+ if(!result){
+  claims=[]
+  box.hidden=true
+  box.replaceChildren()
+  return
+ }
+ if(result.error||!Array.isArray(result.claims)){
+  box.hidden=false
+  box.textContent='Einlösungen können gerade nicht geladen werden.'
+  claims=[]
+  return
+ }
+ clockDelta=result.serverTime-Date.now()
+ const next=result.claims
+ const pending=next.filter(c=>!c.doneAt),finished=next.filter(c=>c.doneAt)
+ box.hidden=!next.length&&false
+ if(box.querySelector('h2')&&JSON.stringify(next)===JSON.stringify(claims)){tickClaims();return}
+ claims=next
+ const expanded=box.querySelector('details[open]')
+ const label=c=>'<strong>'+esc(c.reward)+'</strong> für '+esc(c.player)
+ box.innerHTML='<h2>Belohnungen · '+(pending.length?pending.length+' offen':'Keine offen')+'</h2>'+
+  pending.map(c=>'<div class="claim"><div>'+label(c)+'<small>Eingelöst am '+stamp(c.at)+' · Fällig bis '+stamp(c.due)+'</small></div>'+
+  '<b data-due="'+c.due+'"></b><button data-complete="'+esc(c.id)+'">Erledigt</button></div>').join('')+
+  (finished.length?'<details'+(expanded?' open':'')+'><summary>Zuletzt erledigt</summary>'+
+   finished.map(c=>'<div class="claim"><div>'+label(c)+'<small>Erledigt am '+stamp(c.doneAt)+(c.doneAt>c.due?' · Nach Ablauf der Frist':' · Frist eingehalten')+'</small></div></div>').join('')+'</details>':'')
+ tickClaims()
+}
+$('claims').onclick=e=>{
+ const id=e.target.closest('button')?.dataset.complete
+ const c=claims.find(entry=>entry.id===id&&!entry.doneAt)
+ if(!c)return
+ ask('Belohnung erledigt?', '<p>Hast du <strong>'+esc(c.reward)+'</strong> für '+esc(c.player)+' vom '+stamp(c.at)+' erfüllt?</p>', 'Als erledigt bestätigen',async()=>{
+  await request('players/'+c.playerId+'/complete',{id:c.id})
+  return 'Belohnung als erledigt gespeichert.'
+ })
+}
+setInterval(tickClaims,1000)
 function toast(text){
  $('notice').textContent=text
  $('notice').hidden=false
@@ -151,6 +219,7 @@ function toast(text){
 }
 function signedOut(){
  token=null
+ showClaims(null)
  sessionStorage.removeItem('adminSession')
  $('app').hidden=true
  $('login').hidden=false
@@ -183,12 +252,12 @@ $('login').onsubmit=async e=>{
 $('logout').onclick=async()=>{try{await request('logout',{})}finally{signedOut()}}
 function showList(){
  const people=data.players
- $('overview').innerHTML=[[people.filter(p=>p.status==='playing').length,'Im Spiel'],[people.filter(p=>p.live).length,'Live geteilt'],[people.filter(p=>p.name).length,'Mit Namen']].map(([n,label])=>'<div><b>'+n+'</b><span>'+label+'</span></div>').join('')
+ $('overview').innerHTML=[[people.filter(p=>p.status==='playing').length,'Im Spiel'],[people.filter(p=>p.live).length,'Live-Spielfelder'],[people.filter(p=>p.name).length,'Mit Namen']].map(([n,label])=>'<div><b>'+n+'</b><span>'+label+'</span></div>').join('')
  const text=$('search').value.toLowerCase().trim(),mode=$('filter').value
  const list=people.filter(p=>{
   const match=(p.name+' '+p.id.slice(0,6)).toLowerCase().includes(text)
   if(text)return match
-  return mode==='online'?online(p):mode==='named'?!!p.name:mode==='all'||p.name||p.status!=='offline'
+  return mode==='online'?online(p):mode==='named'?!!p.name:mode==='all'||p.name||p.hasSavedBoard||p.status!=='offline'
  })
  const rank=tab==='rankTab'
  list.sort((a,b)=>rank?b.points-a.points:priority(b)-priority(a)||b.seen-a.seen)
@@ -201,10 +270,11 @@ function showList(){
  '<div class="empty"><h3>Keine passenden Profile</h3><p>Nach dem Neuladen des Spiels kann jeder einen Namen eintragen. Frühere Spielstände findest du unter „Alle inkl. Gäste“.</p></div>'
 }
 function boardHTML(p){
- if(!p.board)return '<p class="section">'+(p.status==='playing'?'Das Spielfeld ist privat. Über „Profil“ kann es im Spiel freigegeben werden.':'Live-Ansicht nur während einer freigegebenen Partie.')+'</p>'
- const b=p.board
+ const b=p.board||p.savedBoard
+ if(!b)return '<p class="section">'+(p.status==='playing'?'Für die automatische Live-Ansicht Sudoku einmal neu laden.':'Die Live-Ansicht erscheint automatisch, sobald gespielt wird.')+'</p>'
  const mark=n=>p.mode==='Farben'?'<i class="dot" style="--paint:'+colors[n-1]+'"></i>':n
- return '<div class="board">'+b.grid.map((_,j)=>{
+ const label=p.live?'Live-Spielfeld':'Letzter Spielstand'
+ return '<h3>'+label+'</h3><div class="board">'+b.grid.map((_,j)=>{
   let i=j
   for(let turn=0;turn<b.orientation;turn++)i=(8-i%9)*9+Math.floor(i/9)
   const n=b.grid[i]
@@ -246,6 +316,7 @@ async function refresh(){
   const session=token,result=await request('players')
   if(session!==token)return
   data=result
+  showClaims(data)
   $('login').hidden=true;$('app').hidden=false
   $('error').textContent=data.unreadable?data.unreadable+' Spielstände konnten nicht gelesen werden.':''
   $('fresh').textContent='Aktuell · '+new Date().toLocaleTimeString('de-DE')
@@ -313,7 +384,7 @@ $('detail').onclick=async e=>{
   finally{b.disabled=false}
  }else if(b.dataset.restore){
   const copy=p.backups.find(item=>item.id===b.dataset.restore)
-  ask('Spielstand laden?','<p>Für '+title(p)+' wird die Sicherung vom '+stamp(copy.at)+' mit '+num(copy.points)+' Punkten geladen. Der aktuelle Stand wird vorher separat gesichert. Neuere Änderungen werden dadurch ersetzt.</p>','Sicherung laden',async()=>{
+  ask('Spielstand laden?','<p>Für '+title(p)+' wird die Sicherung vom '+stamp(copy.at)+' mit '+num(copy.points)+' Punkten geladen. Der aktuelle Stand wird vorher separat gesichert. Neuere Änderungen werden dadurch ersetzt. Offene Fristen und Erledigungen bleiben erhalten.</p>','Sicherung laden',async()=>{
    await request(path+'restore',{id:copy.id})
    return 'Spielstand wiederhergestellt'
   })
@@ -333,7 +404,7 @@ $('catalog').onclick=e=>{
  if(id)editReward(data.catalog.find(r=>r.id===id))
 }
 document.addEventListener('visibilitychange',()=>{
- if(document.hidden&&detail?.board){detail=null;showDetail()}
+ if(document.hidden&&(detail?.board||detail?.savedBoard)){detail=null;showDetail()}
  if(!document.hidden)refresh()
 })
 setInterval(refresh,3500)
