@@ -70,7 +70,9 @@ test('Anmeldung, zulässige Wege, Sitzungserneuerung und Abmeldung',async t=>{
   assert.equal(await api('kotzi/players'),200)
   assert.deepEqual(calls.at(-1),['ponygotchi','/admin/api/cats','GET'])
   assert.equal(await api('kotzi/players',{}),404)
-  for(const [game,service] of [['alien','alien'],['quadro','quadro'],['flotte','flotte'],['bruno','bruno'],['paare','paare'],['hirn','hirn']]){
+  assert.equal(await api('hirn/tables'),404)
+  assert.equal(await api('hirn/cleanup'),404)
+  for(const [game,service] of [['alien','alien'],['quadro','quadro'],['flotte','flotte'],['bruno','bruno'],['paare','paare'],['muehle','muehle']]){
     assert.equal(await api(game+'/tables?code=ABC234'),200)
     assert.equal(calls.at(-1)[0],service)
     assert.equal(await api(game+'/tables',{}),404)

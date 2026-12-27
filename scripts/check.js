@@ -13,11 +13,11 @@ async function check(){
   const {token}=await api('login',{password:fs.readFileSync('/run/secrets/zentrale','utf8').trim()})
   headers.Authorization='Bearer '+token
   try{
-    for(const game of ['sudoku','knueppel','blocksport','ponygotchi','kotzi','alien','quadro','flotte','bruno','paare','hirn']){
+    for(const game of ['sudoku','knueppel','blocksport','ponygotchi','kotzi','alien','quadro','flotte','bruno','paare','muehle']){
       const path=game==='kotzi'?'ponygotchi:8080/kotzi/':game+':8080/'
       const r=await fetch('http://'+path,{signal:AbortSignal.timeout(6000)})
       assert.ok(r.ok&&(await r.text()).includes('<title>'),game+' Startseite fehlt')
-      const resource=['knueppel','alien','quadro','flotte','bruno','paare','hirn'].includes(game)?'tables':'players'
+      const resource=['knueppel','alien','quadro','flotte','bruno','paare','muehle'].includes(game)?'tables':'players'
       assert.ok(Array.isArray((await api(game+'/'+resource))[resource]),game)
       assert.ok(Array.isArray((await api(game+'/cleanup')).entries),game)
       console.log(game+' OK')

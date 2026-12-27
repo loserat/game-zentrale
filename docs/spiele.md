@@ -13,13 +13,13 @@
 | Seeschlachten mit Sonar | [Flottenfunk](#flottenfunk) | Gegen Boje |
 | Ein Kartenduell | [Bruno](#bruno) | Gegen Momo |
 | Paare finden | [Paaradies](#paaradies) | Solo oder gegen Pico |
-| Fünf Denksportarten | [Hirnschmalz](#hirnschmalz) | Solo oder gegen Pip |
+| Eine Partie Mühle | [MühlenMischmasch](#mühlenmischmasch) | Gegen Milla |
 
 ## Am zweiten Handy mitspielen
 
 1. Beide öffnen die Game-Zentrale im selben WLAN. Auf dem ersten Handy ein Spiel wählen, den eigenen Namen eintragen und einen Tisch eröffnen.
 2. Lasst den Tisch geöffnet. Die zweite Person tippt unter **Offene Tische** auf **Beitreten** und bestätigt ihren Namen. Alternativ könnt ihr einen Link, QR-Code oder Tischcode teilen.
-3. Zum Fortsetzen öffnet jede Person das Spiel wieder im gleichen Browser unter derselben Adresse. Öffnet **Meine Tische**, bei Knüppel **Gespeicherte Partien** oder bei Hirnschmalz **Meine Spiele**.
+3. Zum Fortsetzen öffnet jede Person das Spiel wieder im gleichen Browser unter derselben Adresse. Öffnet **Meine Tische**, bei Knüppel **Gespeicherte Partien**.
 
 Ein Anzeigename allein gibt keinen Zugriff auf einen gespeicherten Platz. Wer den Browser wechselt oder Website-Daten löscht, kann den Zugang verlieren. Bei Sudoku gibt es dafür einen [Wiederherstellungscode](betrieb.md#mit-dem-eigenen-spielstand-umziehen). Bei den Tieren bewahrt ihr den privaten Link unter **Teilen** auf.
 
@@ -63,7 +63,21 @@ Beide Tierarten teilen sich das [Futterkonto](sammlung.md#futterpunkte) des Brow
 
 ## Alien ärgert sich
 
-Bringe deine drei Aliens im Uhrzeigersinn um den Planeten. Würfle und tippe ein Alien an. Der erste Schritt führt auf das Startfeld. Landest du auf einem gegnerischen Alien, muss es zurück. Eigene Aliens dürfen sich kein Feld teilen. Sterne bringen dich zwei Felder weiter. Bei einer Sechs darfst du nach dem Zug erneut würfeln. Zum Erreichen des Ziels nach 24 Feldern darfst du über das Ziel hinaus würfeln.
+Beim Eröffnen eines Tisches wählst du **ein bis fünf Aliens pro Person** und eine Strecke. Beide Seiten spielen mit denselben Einstellungen, auch gegen Novi. Eine Revanche übernimmt die Auswahl und wechselt den Start. Für eine andere Karte eröffnest du einen neuen Tisch.
+
+| Strecke | Flugbahn | Unsere Empfehlung |
+| --- | ---: | --- |
+| Mondring | 24 Felder | Zwei Aliens zum Kennenlernen. Schon beim zweiten müsst ihr die Zielreihe im Blick behalten. |
+| Novabucht | 32 Felder | Vier Aliens für eine Runde mit mehr Überholmanövern. |
+| Sonnenwind | 40 Felder | Fünf Aliens für eine lange Partie mit fünf Zielplätzen. |
+
+**Start.** Türkis startet unten, Orange oben. Eine Sechs bringt ein Alien auf das eigene Startfeld und gibt einen Extrawurf. Wenn noch Aliens in der Basis warten, musst du sie bei einer Sechs herausbringen und das eigene Startfeld bei nächster Gelegenheit räumen. Sind alle deine Aliens in der Basis oder ganz hinten eingeparkt, hast du bis zu drei Versuche für eine Sechs.
+
+**Fliegen.** Tippe nach dem Würfeln auf ein gelb markiertes Alien, seine Taste oder das Zielfeld. Auf der Flugbahn darfst du überholen. Auf einem eigenen Alien kannst du nicht landen. Ein gegnerisches Alien auf dem Landefeld muss zurück in die Basis. Wenn kein Zug möglich ist, läuft das Spiel automatisch weiter.
+
+**Einrücken.** Nach der Runde geht es vom Feld vor deinem Start nach innen in die nummerierte Zielreihe. Du musst die Augenzahl vollständig ziehen und darfst im Ziel niemanden überspringen. Steht ein Alien auf Ziel 1 und Ziel 2 ist frei, kannst du es mit einer Eins weiterschieben. Erst dann kann das nächste Alien nachrücken. Wer alle eigenen Plätze belegt, gewinnt.
+
+Bereits bestehende Tische behalten die frühere Umlaufbahn mit drei Aliens und Sternsprüngen.
 
 ## quadro4quatschi
 
@@ -99,13 +113,19 @@ Decke immer zwei Karten auf. Bei einem Treffer gehört dir das Paar. Im Duell ge
 
 Eine Revanche mischt die Karten mit denselben Regeln neu. Nummerierung, Ausblenden der Treffer und Animationen gelten nur für das eigene Gerät.
 
-## Hirnschmalz
+## MühlenMischmasch
 
-<p align="center">
-  <img src="screenshots/hirnschmalz-mobil.png" width="25%" alt="Spielauswahl und Startleiste am Handy">
-  <img src="screenshots/hirnschmalz.png" width="70%" alt="Training und Spielmodi am Rechner">
-</p>
+<img align="right" width="220" src="screenshots/muehle.png" alt="Mühle auf dem Handy, mit grünen Sternen und roten Rauten">
 
-Für eine kurze Runde am Handy wähle **Spielmodus → Training → Ein Spiel**, tippe auf **Blitzmerker** und stelle über die Zeile am unteren Rand fünf Aufgaben ein. Merke dir die Symbole und finde das verschwundene Bild. Mit **Mein Mix** kannst du danach weitere Spiele kombinieren. Die App merkt sich beide Auswahlen getrennt.
+Gib deinen Namen ein und eröffne einen Tisch. Die zweite Person tritt in der Zentrale unter **Offene Tische** bei. Allein wählst du **Locker**, **Normal** oder **Clever** und tippst auf **Gegen Milla spielen**. Bei einer Revanche wechselt der Start.
 
-Im Tagesmix bekommt ihr dieselben fünf Aufgaben. Für einen direkten Vergleich eröffnet ihr einen Tisch im Duell oder bei Best of 5. Im Team versucht ihr zusammen, mindestens 70 Prozent richtig zu lösen. Die [Übersicht zu Hirnschmalz](sammlung.md#hirnschmalz) erklärt alle zehn Minispiele, die Wertung und das Trainingsprofil.
+1. **Setzen.** Ihr verteilt abwechselnd je neun Steine auf die freien Punkte.
+2. **Mühle schließen.** Drei eigene Steine auf einer durchgehenden geraden Linie bilden eine Mühle. Tippe auf einen mit × markierten gegnerischen Stein, um ihn zu entfernen. Steine in Mühlen sind nur dann erlaubt, wenn alle gegnerischen Steine in Mühlen stehen. Auch zwei gleichzeitig geschlossene Mühlen erlauben genau eine Entnahme.
+3. **Ziehen.** Sobald alle Steine gesetzt sind, tippe zuerst deinen Stein und dann ein markiertes freies Nachbarfeld an. Du kannst eine Mühle öffnen und beim nächsten Zug wieder schließen.
+4. **Springen.** Mit genau drei verbliebenen Steinen darfst du auf jeden freien Punkt springen.
+
+Wer weniger als drei Steine hat oder nicht mehr ziehen kann, verliert. Bei der dritten gleichen Stellung mit gleichem Zugrecht oder nach 50 Einzelzügen ohne Entnahme in der Zugphase endet die Partie unentschieden.
+
+**Zurück** fragt vor dem nächsten Zug die Gegenseite um Zustimmung. Gegen Milla nimmst du deinen letzten Zug samt ihrer Antwort zurück. Nach Spielende bleibt das Ergebnis stehen. Über **Meine Tische** kannst du eine laufende Partie im selben Browser wieder öffnen. Die Auswahl zwischen Holz- und Nachtbrett gilt nur für dein Gerät.
+
+<br clear="all">

@@ -181,9 +181,34 @@ test('Admin dashboard with an isolated game and password',async t=>{
  assert.equal((await info()).rewards.find(r=>r.name==='Neu').available,2)
  assert.deepEqual(await tasks(),[first])
  assert.equal((await admin(path+'/complete',{id:second.id})).status,404)
- const result=await (await admin(path+'/complete',{id:first.id})).json()
- assert.ok(result.doneAt>first.due)
- assert.deepEqual(await (await admin(path+'/complete',{id:first.id})).json(),result)
+ // Reporting fulfillment is not a player's confirmation.
+ const answer=(c,received)=>player('/reward-confirmation',{id:c.id,report:c.report,received})
+ const waiting=async()=>(await (await player('/presence',{status:'paused'})).json()).confirmations
+ assert.equal((await answer({...first,report:1},true)).status,409)
+ const report=await (await admin(path+'/complete',{id:first.id})).json()
+ assert.ok(report.reportedAt>first.due)
+ assert.equal(report.doneAt,null)
+ assert.deepEqual(await (await admin(path+'/complete',{id:first.id})).json(),report)
+ const [asked]=await waiting()
+ assert.equal(asked.reward,first.reward)
+ assert.equal((await answer(asked,'yes')).status,400)
+ assert.equal((await answer(asked,false)).status,200)
+ assert.equal((await answer(asked,true)).status,409)
+ assert.deepEqual(await waiting(),[])
+ const declined=(await tasks())[0]
+ assert.ok(declined.declinedAt)
+ assert.equal(declined.doneAt,null)
+ assert.equal(declined.due,first.due)
+ assert.equal((await admin(path+'/complete',{id:first.id})).status,409)
+ await admin(path+'/complete',{id:first.id,report:declined.report})
+ const [again]=await waiting()
+ assert.equal((await answer(asked,true)).status,409)
+ assert.equal((await answer(again,true)).status,200)
+ const result=(await tasks())[0]
+ assert.ok(result.doneAt>=result.reportedAt)
+ assert.equal((await answer(again,true)).status,200)
+ assert.equal((await tasks())[0].doneAt,result.doneAt)
+ assert.deepEqual(await waiting(),[])
  assert.equal((await read()).points,550)
  const fresh=await read()
  claim(fresh,alternate.id,100)
@@ -197,6 +222,9 @@ test('Admin dashboard with an isolated game and password',async t=>{
  const refused=await (await player('/save',staleUndo)).json()
  assert.equal(refused.wallet.points,450)
  assert.equal((await read()).rewardSpent,1100)
+ assert.equal((await tasks()).find(c=>c.id===open.id).doneAt,null)
+ await answer((await waiting())[0],true)
+ assert.equal((await read()).points,450)
  assert.equal((await tasks()).find(c=>c.id===first.id).doneAt,result.doneAt)
  const copied=await (await player('/save')).json()
  const newKey=crypto.randomBytes(16).toString('hex')
@@ -228,4 +256,189 @@ test('Admin dashboard with an isolated game and password',async t=>{
  assert.equal(openTasks[0].at,imported.claimTimes[0].at)
  await admin('logout',{})
  assert.equal((await admin('players')).status,401)
+})
+
+test('Einlöselimits gelten pro Profil für alle Prämien, auch bei Offline-Sammelbuchungen',async t=>{
+ const temp=fs.mkdtempSync(os.tmpdir()+'/sudoku-limits-')
+ const password=crypto.randomBytes(24).toString('hex')
+ process.env.SUDOKU_DATA=temp
+ process.env.ADMIN_FILE=temp+'/secret'
+ fs.writeFileSync(process.env.ADMIN_FILE,password,{mode:0o600})
+ const hour=3600000,start=Date.now()
+ let now=start,server,url,token
+ t.mock.method(Date,'now',()=>now)
+ const admin=(path,body)=>fetch(url+'/admin/api/'+path,{method:body?'POST':'GET',
+  headers:{'Content-Type':'application/json',Authorization:'Bearer '+token},body:body&&JSON.stringify(body)})
+ async function boot(){
+  if(server)await new Promise(resolve=>server.close(resolve))
+  delete require.cache[require.resolve('./server')]
+  server=require('./server')
+  await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve))
+  url='http://127.0.0.1:'+server.address().port
+  token=(await (await admin('login',{password})).json()).token
+ }
+ t.after(async()=>{
+  await new Promise(resolve=>server.close(resolve))
+  fs.rmSync(temp,{recursive:true})
+ })
+ await boot()
+ const data=async()=>await (await admin('players')).json()
+ const off={max:0,hours:24,waitMinutes:0,open:0}
+ const rule={max:2,hours:3,waitMinutes:60,open:1}
+ const configure=(limits,previous=off)=>admin('rewards',{action:'limits',limits,previous})
+ const initial=await data()
+ assert.deepEqual(initial.limits,off)
+ for(const change of [{max:-1},{hours:0},{waitMinutes:2.5},{open:1001}]){
+  assert.equal((await configure({...rule,...change})).status,400)
+ }
+ assert.equal((await configure(rule)).status,200)
+ assert.equal((await configure(rule)).status,409)
+ await boot()
+ assert.deepEqual((await data()).limits,rule)
+ const [a,b]=initial.catalog
+ const balance=5*(a.step+b.step)
+ async function profile(){
+  const headers={'X-Save':crypto.randomBytes(16).toString('hex')}
+  const save=body=>fetch(url+'/save',{method:'PUT',headers,body:JSON.stringify(body)})
+  await save({grid:Array(81).fill(0),start:Array(81).fill(0),answer:Array(81).fill(1),level:0,
+   points:balance,rewardSpent:0,seconds:0,done:false,help:[]})
+  const read=async()=>await (await fetch(url+'/save',{headers})).json()
+  async function buy(...items){
+   const game=await read()
+   game.claimTimes=[]
+   for(const {id,step} of items){
+    game.points-=step
+    game.rewardSpent+=step
+    game.lastClaim=id
+    game.lastCost=step
+    game.lastReceipt=crypto.randomBytes(16).toString('hex')
+    const index=game.redeemed[id]=(game.redeemed[id]||0)+1
+    game.claimTimes.push({id,index,cost:step,at:now-hour/4,receipt:game.lastReceipt})
+   }
+   return save(game)
+  }
+  const answer=c=>fetch(url+'/reward-confirmation',{method:'POST',headers,body:JSON.stringify({id:c.id,report:c.report,received:true})})
+  return {save,read,buy,answer}
+ }
+ const first=await profile(),second=await profile()
+ const batch=await (await first.buy(a,b)).json()
+ assert.equal(batch.wallet.points,balance-a.step)
+ assert.equal(batch.redemption.remaining,0)
+ assert.equal(batch.redemption.nextAt,start+hour)
+ const [claim]=(await data()).claims
+ assert.equal(claim.at,start)
+ assert.equal(claim.due,start+24*hour)
+ assert.equal((await (await second.buy(b)).json()).redemption.openCount,1)
+ assert.equal((await data()).claims.length,2)
+ const cancel=await second.read()
+ cancel.undoReceipt=cancel.lastReceipt
+ cancel.points+=b.step
+ cancel.rewardSpent=0
+ cancel.redeemed[b.id]=0
+ assert.equal((await (await second.save(cancel)).json()).redemption.remaining,1)
+ assert.equal((await second.read()).points,balance)
+ const annual=await (await admin('rewards',{action:'yearly'})).json()
+ assert.equal(Object.values(annual.years).reduce((n,y)=>n+y.count,0),1)
+ const finish=c=>admin('players/'+c.playerId+'/complete',{id:c.id})
+ await finish(claim)
+ await boot()
+ const pending=(await data()).claims.find(c=>c.id===claim.id)
+ assert.equal(pending.doneAt,null)
+ assert.equal((await second.answer(pending)).status,404)
+ assert.equal((await (await first.buy(b)).json()).redemption.openCount,1)
+ assert.equal((await (await first.answer(pending)).json()).redemption.openCount,0)
+ const blocked=await (await first.buy(b)).json()
+ assert.equal(blocked.redemption.openCount,0)
+ assert.equal(blocked.wallet.points,balance-a.step)
+ now+=hour
+ const secondClaim=await (await first.buy(b)).json()
+ assert.equal(secondClaim.redemption.nextAt,start+3*hour)
+ assert.equal(secondClaim.redemption.used,2)
+ now=start+3*hour
+ const open=await (await first.buy(a)).json()
+ assert.equal(open.redemption.nextAt,0)
+ assert.equal(open.redemption.remaining,0)
+ assert.equal(open.wallet.points,balance-a.step-b.step)
+ await finish((await data()).claims.find(c=>!c.doneAt))
+ const awaiting=await (await first.buy(a)).json()
+ assert.equal(awaiting.redemption.remaining,0)
+ assert.equal(awaiting.redemption.openCount,1)
+ assert.equal((await first.answer((await data()).claims.find(c=>!c.doneAt))).status,200)
+ assert.equal((await (await first.buy(a)).json()).redemption.used,2)
+ assert.equal((await configure(off,rule)).status,200)
+ assert.equal((await first.buy(b)).status,204)
+ assert.equal((await first.read()).points,balance-2*(a.step+b.step))
+ // A purchase while limits are off retains its offline time, here 15 minutes
+ // earlier. After tightening, both purchases must expire, newest one last.
+ const single={...off,max:1,hours:2}
+ assert.equal((await configure(single)).status,200)
+ const full=await (await first.buy(b)).json()
+ assert.equal(full.redemption.used,2)
+ assert.equal(full.redemption.nextAt,now+2*hour)
+ assert.equal(full.wallet.points,balance-2*(a.step+b.step))
+ assert.equal((await configure({...off,waitMinutes:30},single)).status,200)
+ const wait=await (await first.buy(a)).json()
+ assert.equal(wait.redemption.nextAt,now+30*60000)
+ now+=30*60000
+ const accepted=await (await first.buy(a)).json()
+ assert.equal(accepted.wallet,undefined)
+ assert.equal(accepted.redemption.nextAt,now+30*60000)
+})
+
+test('Jahresrückblick zählt die volle Historie je Profil nach Berliner Einlösedatum',async t=>{
+ const temp=fs.mkdtempSync(os.tmpdir()+'/sudoku-years-')
+ const password=crypto.randomBytes(24).toString('hex')
+ process.env.SUDOKU_DATA=temp
+ process.env.ADMIN_FILE=temp+'/secret'
+ fs.writeFileSync(process.env.ADMIN_FILE,password,{mode:0o600})
+ delete require.cache[require.resolve('./server')]
+ const server=require('./server')
+ await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve))
+ t.after(async()=>{
+  await new Promise(resolve=>server.close(resolve))
+  fs.rmSync(temp,{recursive:true})
+ })
+ const address='http://127.0.0.1:'+server.address().port
+ const hour=3600000,midnight=Date.parse('2024-12-31T23:00:00Z')
+ const a='a'.repeat(32),b='b'.repeat(32)
+ function profile(key,playerName,adminClaims){
+  fs.writeFileSync(temp+'/'+key+'.json',JSON.stringify({playerName,adminClaims,grid:Array(81).fill(0),
+   start:Array(81).fill(0),answer:Array(81).fill(1),level:0,help:[],done:false,seconds:0,points:500}))
+ }
+ const claim={rewardId:'film',reward:'Film',cost:120,at:midnight,due:midnight+24*hour,doneAt:null}
+ profile(a,'Anna',[
+  {...claim,at:midnight-1,due:midnight-1+24*hour,reportedAt:midnight-1+2*hour,doneAt:midnight+48*hour},
+  ...Array.from({length:12},(_,i)=>({...claim,id:String(i),doneAt:midnight+hour})),
+  {...claim,reward:'Kino',at:midnight+hour,reportedAt:midnight+2*hour,cost:150},
+  {...claim,rewardId:'tee',reward:'Tee',declinedAt:midnight+hour,reportedAt:null,cost:10}
+ ])
+ profile(b,'Bob',[{...claim,doneAt:midnight+25*hour,cost:undefined}])
+ const own=key=>fetch(address+'/reward-years',{headers:{'X-Save':key}})
+ assert.equal((await fetch(address+'/reward-years')).status,404)
+ const result=await (await own(a)).json()
+ assert.deepEqual(Object.keys(result.years),['2024','2025'])
+ assert.equal(result.profiles,undefined)
+ assert.equal(result.years[2024].months[11],1)
+ assert.equal(result.years[2024].duration,2*hour)
+ assert.equal(result.years[2024].onTime,1)
+ const y=result.years[2025]
+ assert.equal(y.months[0],14)
+ assert.equal(y.done,12)
+ assert.equal(y.waiting,1)
+ assert.equal(y.spent,1600)
+ assert.deepEqual(y.rewards,[{name:'Kino',count:13},{name:'Tee',count:1}])
+ assert.equal((await (await own(b)).json()).years[2025].count,1)
+ let token
+ const api=(path,body)=>fetch(address+'/admin/api/'+path,{method:'POST',
+  headers:{'Content-Type':'application/json',Authorization:'Bearer '+token},body:JSON.stringify(body)})
+ assert.equal((await api('rewards',{action:'yearly'})).status,401)
+ token=(await (await api('login',{password})).json()).token
+ const report=await (await api('rewards',{action:'yearly'})).json()
+ assert.equal(report.profiles.length,2)
+ assert.equal(report.years[2025].count,15)
+ assert.equal(report.years[2025].done,13)
+ assert.equal(report.years[2025].onTime,12)
+ assert.equal(report.years[2025].unknownCost,1)
+ assert.deepEqual(report.profiles.find(p=>p.name==='Anna').years,result.years)
+ for(const path of ['/jahresblick.css','/jahresblick.js'])assert.equal((await fetch(address+path)).status,200)
 })

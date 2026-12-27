@@ -41,6 +41,42 @@ function validTurnBonus(rule){
 }
 let turnBonus=fs.existsSync(turnBonusFile)?read(turnBonusFile):{points:10,limit:0}
 if(!validTurnBonus(turnBonus))throw Error('Ungültiger Drehbonus in drehbonus.json')
+const limitsFile=data+'/einloeseregeln.json'
+function validLimits(rule){
+ const within=(n,min,max)=>Number.isInteger(n)&&n>=min&&n<=max
+ return within(rule?.max,0,1000)&&within(rule.hours,1,8760)&&
+  within(rule.waitMinutes,0,525600)&&within(rule.open,0,1000)
+}
+let limits=fs.existsSync(limitsFile)?read(limitsFile):{max:0,hours:24,waitMinutes:0,open:0}
+if(!validLimits(limits))throw Error('Ungültige Einlöselimits in einloeseregeln.json')
+const limited=()=>Boolean(limits.max||limits.waitMinutes||limits.open)
+// Only this profile's server-side claims count, across the entire catalog.
+// Completed claims still count for time limits. Undo removes the claim entirely.
+function redemptionInfo(claims=[],now=Date.now()){
+ if(!limited())return null
+ const {max,hours,waitMinutes,open}=limits
+ const period=hours*3600000
+ const recent=[]
+ let latest=0,openCount=0,nextAt=0
+ for(const claim of claims){
+  if(!claim.doneAt)openCount++
+  if(max&&claim.at>now-period)recent.push(claim.at)
+  latest=Math.max(latest,claim.at)
+ }
+ if(waitMinutes&&latest)nextAt=latest+waitMinutes*60000
+ if(max&&recent.length>=max){
+  recent.sort((a,b)=>a-b)
+  nextAt=Math.max(nextAt,recent[recent.length-max]+period)
+ }
+ if(nextAt<=now)nextAt=0
+ const remaining=Math.max(0,Math.min(max?max-recent.length:Infinity,
+  open?open-openCount:Infinity,waitMinutes?1:Infinity))
+ return {limits,remaining:nextAt?0:remaining,nextAt,openCount,used:recent.length}
+}
+function redemptionStatus(game){
+ const serverTime=Date.now()
+ return {serverTime,redemption:redemptionInfo(game.adminClaims,serverTime)}
+}
 const sessions=new Map(), failures=new Map(), presence=new Map()
 const randomId=()=>crypto.randomBytes(24).toString('hex')
 const playerId=key=>crypto.createHash('sha256').update(key).digest('hex').slice(0,20)
@@ -103,9 +139,10 @@ function player(key,game,detail=false){
   const r=game.results?.[i]
   return {solved:number(r?.solved),best:r?.best==null?null:number(r.best),high:number(r?.high)}
  })
+ const allowance=redemptionInfo(game.adminClaims)?.remaining??Infinity
  result.rewards=catalog.map(r=>{
   const used=number(game.redeemed?.[r.id])
-  return {name:r.name,used,available:Math.floor(game.points/r.step)}
+  return {name:r.name,used,available:Math.min(allowance,Math.floor(game.points/r.step))}
  })
  result.bonus=number(game.adminBonus)
  result.spinBonus=number(game.spinBonus)
@@ -121,6 +158,29 @@ function player(key,game,detail=false){
  return result
 }
 const day=24*60*60*1000
+// Report numbers keep a delayed reply from approving a later attempt.
+function confirmations(game){
+ return (game.adminClaims||[]).filter(c=>c.reportedAt&&!c.doneAt)
+  .map(({id,report,reward,at,reportedAt})=>({id,report,reward,at,reportedAt}))
+}
+function answerReport(key,input){
+ if(typeof input?.received!=='boolean'||!Number.isSafeInteger(input.report)||input.report<1)
+  deny(400,'Antwort ungültig.')
+ if(cleanup.hidden(key))deny(410,'Profil entfernt.')
+ const game=load(key)
+ const claim=game?.adminClaims?.find(c=>c.id===input.id)
+ if(!claim)deny(404,'Einlösung nicht gefunden.')
+ if(claim.report!==input.report)deny(409,'Diese Meldung ist nicht mehr aktuell.')
+ if(claim.reportedAt&&!claim.doneAt){
+  if(input.received)claim.doneAt=Date.now()
+  else{
+   claim.declinedAt=Date.now()
+   claim.reportedAt=null
+  }
+  write(fileFor(key),game)
+ }else if(Boolean(claim.doneAt)!==input.received)deny(409,'Diese Meldung wurde bereits beantwortet.')
+ return {confirmations:confirmations(game),...redemptionStatus(game)}
+}
 function wallet(game){
  const {points,redeemed={},lastClaim=null,lastCost=0,rewardSpent=0,lastReceipt=null}=game
  return {points,redeemed,lastClaim,lastCost,rewardSpent,lastReceipt}
@@ -177,9 +237,14 @@ function reconcileClaims(game,current){
   spent=Math.max(0,number(game.rewardSpent)-newCost)
  }
  pending.sort((a,b)=>a.at-b.at||times.indexOf(a.event)-times.indexOf(b.event))
- for(const {reward,index,event,at} of pending){
+ for(const {reward,index,event,at:reported} of pending){
   if(number(counts[reward.id])+1!==index||spent+reward.step>total)continue
   if(modern&&(event.cost!==reward.step||!validKey(event.receipt)))continue
+  // Check again after each accepted item in an offline batch. A device
+  // timestamp must never shorten a configured waiting period.
+  const info=redemptionInfo(claims,now)
+  if(info?.remaining===0)break
+  const at=info?now:reported
   cost=reward.step
   spent+=cost
   last=reward.id
@@ -195,6 +260,57 @@ function reconcileClaims(game,current){
  game.adminClaims=claims
  game.redeemed=counts
 }
+// The redemption date determines the calendar year, even when the recipient
+// confirms in January. Use the full history, not the dashboard's ten latest tasks.
+const calendar=new Intl.DateTimeFormat('de-DE',{timeZone:'Europe/Berlin',year:'numeric',month:'2-digit'})
+function calendarDate(at){
+ const parts=calendar.formatToParts(at)
+ return {year:parts.find(p=>p.type==='year').value,month:Number(parts.find(p=>p.type==='month').value)}
+}
+function rewardYears(claims){
+ const years={}
+ for(const c of claims){
+  if(!number(c.at))continue
+  const {month,year}=calendarDate(c.at)
+  const y=years[year]??={months:Array(12).fill(0),count:0,spent:0,unknownCost:0,
+   done:0,waiting:0,onTime:0,duration:0,rewards:new Map()}
+  y.months[month-1]++
+  y.count++
+  if(number(c.cost))y.spent+=c.cost
+  else y.unknownCost++
+  if(c.doneAt){
+   const fulfilled=c.reportedAt||c.doneAt
+   y.done++
+   y.duration+=Math.max(0,fulfilled-c.at)
+   if(fulfilled<=(c.due||c.at+day))y.onTime++
+  }else if(c.reportedAt)y.waiting++
+  const id=c.rewardId||c.reward
+  const item=y.rewards.get(id)||{count:0,last:0}
+  item.count++
+  if(item.last<=c.at){item.name=c.reward;item.last=c.at}
+  y.rewards.set(id,item)
+ }
+ for(const y of Object.values(years)){
+  y.rewards=Array.from(y.rewards.values(),({name,count})=>({name,count}))
+   .sort((a,b)=>b.count-a.count||a.name.localeCompare(b.name,'de'))
+ }
+ return years
+}
+function annualRewards(){
+ const profiles=[],all=[]
+ let unreadable=0
+ for(const key of allKeys()){
+  try{
+   const game=load(key)
+   if(!sanitizeState(game))throw Error()
+   const claims=game.adminClaims||[]
+   const id=playerId(key)
+   profiles.push({id,name:clean(game.playerName,30)||'Gast',years:rewardYears(claims)})
+   for(const claim of claims)all.push(claim)
+  }catch{unreadable++}
+ }
+ return {year:calendarDate(Date.now()).year,years:rewardYears(all),profiles,unreadable}
+}
 function players(){
  const list=[],claims=[]
  let unreadable=0
@@ -209,7 +325,7 @@ function players(){
  }
  const open=claims.filter(c=>!c.doneAt).sort((a,b)=>a.due-b.due)
  const done=claims.filter(c=>c.doneAt).sort((a,b)=>b.doneAt-a.doneAt).slice(0,10)
- return {players:list,unreadable,catalog,turnBonus,claims:[...open,...done],serverTime:Date.now()}
+ return {players:list,unreadable,catalog,turnBonus,limits,claims:[...open,...done],serverTime:Date.now()}
 }
 const deny=(code,message)=>{throw Object.assign(Error(message),{code})}
 async function body(req){
@@ -278,6 +394,17 @@ function admin(req,path,input){
   return {turnBonus}
  }
  if(path==='/admin/api/rewards'&&post){
+  if(input.action==='yearly')return annualRewards()
+  if(input.action==='limits'){
+   if(!validLimits(input.limits))deny(400,'Bitte gib ganze Werte innerhalb der Grenzen ein.')
+   if(Object.keys(limits).some(k=>input.previous?.[k]!==limits[k]))
+    deny(409,'Die Einlöselimits wurden inzwischen geändert. Bitte öffne die Einstellungen erneut.')
+   const {max,hours,waitMinutes,open}=input.limits
+   const updated={max,hours,waitMinutes,open}
+   write(limitsFile,updated)
+   limits=updated
+   return {limits}
+  }
   const name=clean(input.name,60)
   if(!name||!Number.isSafeInteger(input.step)||input.step<1||input.step>1e9)deny(400,'Bitte Name und gültige Punktzahl angeben.')
   const found=catalog.find(r=>r.id===input.id)
@@ -299,8 +426,11 @@ function admin(req,path,input){
  if(match[2]==='complete'){
   const claim=game.adminClaims?.find(c=>c.id===input?.id)
   if(!claim)deny(404,'Einlösung ist nicht mehr offen. Bitte aktualisieren.')
-  if(!claim.doneAt){
-   claim.doneAt=now
+  if(!claim.doneAt&&!claim.reportedAt){
+   if((input.report??0)!==(claim.report??0))deny(409,'Bitte prüfe die Rückmeldung und aktualisiere die Übersicht.')
+   claim.report=(claim.report??0)+1
+   claim.reportedAt=now
+   delete claim.declinedAt
    if(claim.rewardId===game.lastClaim&&claim.index===game.redeemed?.[game.lastClaim]){
     game.lastClaim=game.lastReceipt=null
     game.lastCost=0
@@ -308,7 +438,7 @@ function admin(req,path,input){
    const file=fileFor(key)
    write(file,game,fs.statSync(file).mtime)
   }
-  return {doneAt:claim.doneAt}
+  return {reportedAt:claim.reportedAt,doneAt:claim.doneAt}
  }
  if(match[2]==='backup'){
   archive(key,game,'Manuell')
@@ -352,16 +482,21 @@ const server=http.createServer(async(req,res)=>{
  const get=req.method==='GET'
  const path=req.url
  try{
+  if(get&&(path==='/jahresblick.js'||path==='/jahresblick.css')){
+   res.setHeader('Content-Type',path.endsWith('.js')?'text/javascript; charset=utf-8':'text/css; charset=utf-8')
+   return res.end(fs.readFileSync(__dirname+'/apps/hub/public'+path))
+  }
   if(get&&['/','/admin','/admin/'].includes(path)){
    res.setHeader('Content-Type','text/html; charset=utf-8')
    let html=fs.readFileSync(__dirname+(path==='/'?'/index.html':'/admin.html'),'utf8')
    if(path==='/'){
     html=html.replace('/*TURN_BONUS*/{points:10,limit:0}',JSON.stringify({points:turnBonus.points,limit:turnBonus.limit}))
+    if(limited())html=html.replace('/*REDEMPTION*/null','{checking:true,remaining:0}')
     html=html.replace('/*REWARDS*/[]',()=>JSON.stringify(catalog).replaceAll('<','\\u003c'))
    }else{
     const nonce=randomId()
-    res.setHeader('Content-Security-Policy',"default-src 'none'; script-src 'nonce-"+nonce+"'; style-src 'unsafe-inline'; connect-src 'self'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'")
-    html=html.replace('<script>', '<script nonce="'+nonce+'">')
+    res.setHeader('Content-Security-Policy',"default-src 'none'; script-src 'nonce-"+nonce+"'; style-src 'self' 'unsafe-inline'; connect-src 'self'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'")
+    html=html.replaceAll('<script', '<script nonce="'+nonce+'"')
    }
    res.writeHead(200);return res.end(html)
   }
@@ -371,7 +506,16 @@ const server=http.createServer(async(req,res)=>{
    return reply(200,admin(req,path,get?null:await body(req)))
   }
   const key=req.headers['x-save']
-  if(!validKey(key)||!['/save','/presence'].includes(path))return reply(404)
+  if(!validKey(key)||!['/save','/presence','/reward-confirmation','/reward-years'].includes(path))return reply(404)
+  if(path==='/reward-years'&&get){
+   if(cleanup.hidden(key))return reply(410)
+   const game=load(key)
+   if(!game)return reply(404)
+   return reply(200,{year:calendarDate(Date.now()).year,years:rewardYears(game.adminClaims||[])})
+  }
+  if(path==='/reward-confirmation'&&req.method==='POST'){
+   return reply(200,answerReport(key,await body(req)))
+  }
   if(path==='/presence'&&req.method==='POST'){
    const report=await body(req)
    if(cleanup.hidden(key))return reply(410)
@@ -380,7 +524,7 @@ const server=http.createServer(async(req,res)=>{
    const status=['playing','paused','done','offline'].includes(report.status)?report.status:'offline'
    presence.set(key,{seen:Date.now(),status,share:report.share===true,selected:number(report.selected),seconds:number(report.seconds)})
    payout(res,game.foodSource||playerId(key),Math.floor(earned(game)/10),{rounds:game.foodRounds,raw:earned(game)})
-   return reply(200,{id:playerId(key).slice(0,6),catalog,turnBonus,lastReceipt:game.lastReceipt||null,restoreId:game.restoreId||null,bonus:number(game.adminBonus)})
+   return reply(200,{id:playerId(key).slice(0,6),catalog,turnBonus,confirmations:confirmations(game),...redemptionStatus(game),lastReceipt:game.lastReceipt||null,restoreId:game.restoreId||null,bonus:number(game.adminBonus)})
   }
   if(path!=='/save')return reply(405)
   if(cleanup.hidden(key))return reply(410)
@@ -420,8 +564,9 @@ const server=http.createServer(async(req,res)=>{
   if(modern&&(submitted.rewardSpent!==actual.rewardSpent||submitted.lastReceipt!==actual.lastReceipt||
      submitted.lastClaim!==actual.lastClaim||submitted.lastCost!==actual.lastCost||
      catalog.some(({id})=>number(submitted.redeemed[id])!==number(actual.redeemed[id])))){
-   return reply(200,{wallet:actual,bonus:credit})
+   return reply(200,{wallet:actual,bonus:credit,...redemptionStatus(game)})
   }
+  if(limited())return reply(200,redemptionStatus(game))
   return reply(204)
  }catch(err){
   if(Number.isInteger(err.code))return reply(err.code,{error:err.message})

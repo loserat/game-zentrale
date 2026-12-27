@@ -1,13 +1,13 @@
 'use strict'
 const $=id=>document.getElementById(id)
-const kind=document.documentElement.dataset.game,alien=kind==='alien',sea=kind==='flotte',cards=kind==='bruno',pairs=kind==='paare'
+const kind=document.documentElement.dataset.game,mill=kind==='muehle',alien=kind==='alien',sea=kind==='flotte',cards=kind==='bruno',pairs=kind==='paare'
 const slotKey='tische-'+kind
 const back=new URL('/',location.origin)
 back.port='8100'
 $('home').href=back
 const esc=value=>String(value).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
 const day=t=>new Date(t).toLocaleString('de-DE',{dateStyle:'short',timeStyle:'short'})
-const short=(g,seat)=>Duette.score(g,seat)+(alien?' / 3 im Ziel':Duette.score(g,seat)===1?' Stein':' Steine')
+const short=(g,seat)=>Duette.score(g,seat)+(alien?' / '+g.pieces[seat].length+' im Ziel':Duette.score(g,seat)===1?' Stein':' Steine')
 let room=null,waiting=false,busy=false,polling=false,epoch=0,joining=false
 function records(){
  try{return JSON.parse(localStorage.getItem(slotKey))||{}}catch{return {}}
@@ -26,10 +26,10 @@ function modal(title,html){
  $('dialog').showModal()
 }
 $('close').onclick=()=>$('dialog').close()
-$('help').onclick=()=>modal('So spielt ihr',(pairs?PairsUI.help:cards?BrunoUI.help:sea?FleetUI.help:alien?
+$('help').onclick=()=>modal('So spielt ihr',(mill?MillUI.help:pairs?PairsUI.help:cards?BrunoUI.help:sea?FleetUI.help:alien&&(!room||room.game.rules)?AlienUI.help:alien?
  '<p><b>Ziel</b> · Bring deine drei Aliens einmal im Uhrzeigersinn um den Planeten. Der türkise Start liegt unten, der orange oben.</p><p><b>Fliegen</b> · Würfle und tippe ein Alien an. Schon der erste Schritt setzt es auf das Startfeld. Bei einer Sechs darfst du nach dem Zug erneut würfeln.</p><p><b>Fangen</b> · Landest du auf einem anderen Team, muss dessen Alien zurück. Eigene Aliens dürfen sich kein Feld teilen.</p><p><b>Sterne</b> · Ein Stern trägt dich zwei Felder weiter. Nach 24 Feldern bist du im Ziel. Du darfst darüber hinaus würfeln.</p>':
  '<p><b>Ziel</b> · Verbinde vier deiner Meerestiere. Eine Reihe zählt waagerecht, senkrecht oder diagonal.</p><p><b>Setzen</b> · Tippe auf eine der acht Spalten. Dein Tier sinkt auf den tiefsten freien Platz. Ist das Riff voll und keine Reihe geschafft, endet die Partie unentschieden.</p>')+
- '<p><b>Alleine spielen</b> · Gib deinen Namen ein und wähle „Gegen Bot spielen“. Du beginnst, bei der Revanche wechselt der Start.</p><p><b>Zusammen spielen</b> · Eröffnet einen Tisch. Auf dem zweiten Handy im selben WLAN tippt ihr in der Game-Zentrale oder im Spiel auf „Beitreten“. Auf jedem Gerät einen eigenen Namen eingeben.</p><p><b>Weiterspielen</b> · Euer Platz ist in diesem Browser gespeichert. Kehrt über „Meine Tische“ zurück. Ein leerer Gastplatz verfällt nach 24 Stunden. Sobald ihr zu zweit seid, bleibt der Tisch gespeichert.</p>')
+ '<p><b>Alleine spielen</b> · Gib deinen Namen ein und wähle „Gegen '+(mill?'Milla':'Bot')+' spielen“. Du beginnst, bei der Revanche wechselt der Start.</p><p><b>Zusammen spielen</b> · Eröffnet einen Tisch. Auf dem zweiten Handy im selben WLAN tippt ihr in der Game-Zentrale oder im Spiel auf „Beitreten“. Auf jedem Gerät einen eigenen Namen eingeben.</p><p><b>Weiterspielen</b> · Euer Platz ist in diesem Browser gespeichert. Kehrt über „Meine Tische“ zurück. Ein leerer Gastplatz verfällt nach 24 Stunden. Sobald ihr zu zweit seid, bleibt der Tisch gespeichert.</p>')
 function lobby(code=''){
  epoch++
  room=null;waiting=false
@@ -55,12 +55,14 @@ function lobby(code=''){
 }
 function joinMode(value,invited=false){
  joining=value
+ if(alien)AlienUI.mode(joining)
+ if(mill)MillUI.mode(joining)
  if(sea)FleetUI.mode(joining)
  if(cards)BrunoUI.mode(joining)
  if(pairs)PairsUI.mode(joining)
- $('welcome').textContent=joining?'Setz dich dazu!':pairs?'Finde die Paare!':cards?'Bärenstark ablegen!':alien?'Auf in den Orbit!':sea?'Schiffe versenken':'Ab ins Riff!'
+ $('welcome').textContent=joining?'Setz dich dazu!':mill?'Drei in einer Reihe!':pairs?'Finde die Paare!':cards?'Bärenstark ablegen!':alien?'Auf in den Orbit!':sea?'Schiffe versenken':'Ab ins Riff!'
  $('openTables').hidden=joining
- $('subtitle').textContent=invited?'Dein Tisch ist ausgewählt. Bestätige deinen Namen.':joining?'Gib deinen Namen und den Tischcode ein.':pairs?'Wähle deine Motive und die Größe des Spielfelds.':cards?'Lege passende Farben oder Zahlen ab und leere deine Hand.':alien?'Drei Aliens, ein Wettrennen. Wer landet zuerst?':sea?'Vier Schiffe pro Flotte. Ein Schuss pro Zug.':'Schaffst du vier Meerestiere in einer Reihe?'
+ $('subtitle').textContent=invited?'Dein Tisch ist ausgewählt. Bestätige deinen Namen.':joining?'Gib deinen Namen und den Tischcode ein.':mill?'Setze neun Steine. Mit jeder Mühle darfst du einen fremden Stein entfernen.':pairs?'Wähle deine Motive und die Größe des Spielfelds.':cards?'Lege passende Farben oder Zahlen ab und leere deine Hand.':alien?'Würfle eine Sechs und bring dein Team ins Ziel.':sea?'Vier Schiffe pro Flotte. Ein Schuss pro Zug.':'Schaffst du vier Meerestiere in einer Reihe?'
  if(invited){
   const code=$('code').value
   OpenTables.host(code,host=>{
@@ -79,7 +81,7 @@ $('enter').onsubmit=e=>{
  const code=$('code').value.trim().toUpperCase()
  if(joining&&code.length!==6)return error('Der Code hat sechs Zeichen.')
  if(joining&&records()[code])return resume(code)
- send({op:joining?'join':'create',bot:!joining&&e.submitter===$('bot'),name:$('name').value,code,...(pairs&&!joining?{rules:PairsUI.rules(),solo:e.submitter===$('solo')}:{}),...(cards&&!joining?{rules:BrunoUI.rules()}:{}),...(sea&&!joining?{sonar:$('sonarMode').checked}:{})})
+ send({op:joining?'join':'create',bot:!joining&&e.submitter===$('bot'),name:$('name').value,code,...(alien&&!joining?{rules:AlienUI.rules()}:{}),...(mill&&!joining?{rules:MillUI.rules()}:{}),...(pairs&&!joining?{rules:PairsUI.rules(),solo:e.submitter===$('solo')}:{}),...(cards&&!joining?{rules:BrunoUI.rules()}:{}),...(sea&&!joining?{sonar:$('sonarMode').checked}:{})})
 }
 $('saved').onclick=e=>{
  const code=e.target.closest('button')?.dataset.open
@@ -110,6 +112,9 @@ function render(){
  $('share').hidden=room.bot||!!g.solo
  $('share').querySelector('span').textContent=ready?'Tisch '+code:code+' · Teilen'
  $('wait').hidden=ready;$('arena').hidden=!ready
+ if(alien&&g.rules){
+  $('wait').querySelector('h2').textContent=Duette.maps[g.rules.map].name+' · '+g.rules.count+(g.rules.count===1?' Alien':' Aliens')+' pro Person'
+ }else if(alien)$('wait').querySelector('h2').textContent='Wer spielt mit?'
  if(!ready){
   $('tableCode').textContent=code
   if(!waiting)Invitation.show($('invite'),code)
@@ -119,16 +124,21 @@ function render(){
  waiting=false
  const mine=!g.done&&g.turn===seat
  const names=g.players.map(p=>p.name)
- if(pairs)PairsUI.render(room)
+ if(mill)MillUI.render(room)
+ else if(pairs)PairsUI.render(room)
  else if(cards)BrunoUI.render(room)
  else if(sea)FleetUI.render(room)
  else{
   const active=g.done?g.winner:g.turn
   $('players').innerHTML=names.map((n,i)=>'<div class="player p'+i+(i===active?' active':'')+'"><img alt="" src="/p'+i+'.svg"><div><b>'+esc(n)+(seat===i?' (du)':'')+'</b><small>'+short(g,i)+'</small></div></div>').join('')
-  $('turn').textContent=g.done?(g.winner===null?'Unentschieden!':g.winner===seat?'Du hast gewonnen!':names[g.winner]+' gewinnt!'):mine?(alien?(g.die?'Wähle dein Alien':'Du bist dran'):'Du bist dran · Spalte wählen'):names[g.turn]+' ist dran'
-  $('field').innerHTML=alien?Board.orbitBoard(g,mine):Board.drops(g,mine)
-  $('controls').innerHTML=alien?Board.choices(g,mine,seat):''
-  $('note').textContent=Board.note(g,names)
+  $('arena').classList.toggle('race',alien&&!!g.rules)
+  if(alien&&g.rules)AlienUI.render(g,mine,seat,names)
+  else{
+   $('turn').textContent=g.done?(g.winner===null?'Unentschieden!':g.winner===seat?'Du hast gewonnen!':names[g.winner]+' gewinnt!'):mine?(alien?(g.die?'Wähle dein Alien':'Du bist dran'):'Du bist dran · Spalte wählen'):names[g.turn]+' ist dran'
+   $('field').innerHTML=alien?Board.orbitBoard(g,mine):Board.drops(g,mine)
+   $('controls').innerHTML=alien?Board.choices(g,mine,seat):''
+   $('note').textContent=Board.note(g,names)
+  }
  }
  $('again').hidden=!g.done
  $('again').disabled=again.includes(seat)
@@ -177,6 +187,7 @@ async function sync(){
  }finally{polling=false}
 }
 $('surface').onclick=e=>{
+ if(mill)return room&&!busy&&MillUI.click(e,room)
  if(pairs)return room&&!busy&&PairsUI.click(e)
  if(cards)return room&&!busy&&BrunoUI.click(e,room)
  if(sea)return room&&!busy&&FleetUI.click(e,room)
@@ -199,8 +210,10 @@ $('history').onclick=()=>modal('Ergebnisse',([...(room.game.done?[{winner:room.g
 window.addEventListener('hashchange',route)
 document.addEventListener('visibilitychange',sync)
 window.addEventListener('pageshow',sync)
+if(mill)MillUI.init()
+if(alien)AlienUI.init()
 if(pairs)PairsUI.init()
 if(cards)BrunoUI.init()
 if(sea)FleetUI.init()
-setInterval(sync,pairs?420:1150)
+setInterval(sync,alien?650:pairs?420:mill?600:1150)
 route()

@@ -39,4 +39,5 @@ data/
 # Exportierte Spielstände und lokale Bonuskonfiguration
 duell-*.json
 /drehbonus.json
+/einloeseregeln.json
 /archiv/

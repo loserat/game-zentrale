@@ -7,7 +7,7 @@ const createBoard=require('../boards/server')
 const createDice=require('../knueppel/server')
 const {openTables}=require('./server')
 
-for(const game of ['knueppel','alien','quadro','flotte','bruno','paare']){
+for(const game of ['knueppel','alien','quadro','flotte','bruno','paare','muehle']){
   test(game+' zeigt nur aktive Tische mit freiem Gastplatz',async t=>{
     const dir=fs.mkdtempSync(os.tmpdir()+'/tables-')
     const server=game==='knueppel'?createDice(dir,null):createBoard(game,dir,null)

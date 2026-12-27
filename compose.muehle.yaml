@@ -1,22 +1,21 @@
 # Einzelstart neben den bereits getrennt installierten Spielen.
-name: hirnschmalz
+name: muehle
 services:
-  hirn:
+  muehle:
     image: node:24-alpine
-    command: node /suite/apps/hirnschmalz/server.js
+    command: node /suite/apps/boards/server.js
     network_mode: bridge
     restart: unless-stopped
     read_only: true
     cap_drop: [ALL]
     security_opt: [no-new-privileges:true]
-    ports: ["${TWIST_BIND:-0.0.0.0}:8108:8080"]
-    environment: {TWIST_LAN_IP: "${TWIST_LAN_IP:-}"}
+    ports: ["${TWIST_BIND:-0.0.0.0}:8109:8080"]
+    environment: {GAME: muehle, TWIST_LAN_IP: "${TWIST_LAN_IP:-}"}
     volumes:
-      - ./apps/hirnschmalz:/suite/apps/hirnschmalz:ro
       - ./apps/boards:/suite/apps/boards:ro
       - ./shared:/suite/shared:ro
       - ./cleanup.js:/suite/cleanup.js:ro
-      - ./.secrets/hirn:/run/secrets/admin-password:ro
-      - hirn:/data
+      - ./.secrets/muehle:/run/secrets/admin-password:ro
+      - muehle:/data
 volumes:
-  hirn:
+  muehle:

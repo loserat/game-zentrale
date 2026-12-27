@@ -11,6 +11,8 @@ services:
       - ./cleanup.js:/app/cleanup.js:ro
       - ./index.html:/app/index.html:ro
       - ./admin.html:/app/admin.html:ro
+      - ./apps/hub/public/jahresblick.js:/app/apps/hub/public/jahresblick.js:ro
+      - ./apps/hub/public/jahresblick.css:/app/apps/hub/public/jahresblick.css:ro
       - type: bind
         source: ./rewards.json
         target: /app/rewards.json

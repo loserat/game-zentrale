@@ -30,7 +30,9 @@ test('Startseite, Katalog, Grafiken und Dateigrenzen',async t=>{
   assert.equal(games.find(g=>g.titel==='Flottenfunk').port,8105)
   assert.equal(games.find(g=>g.titel==='Bruno').port,8106)
   assert.equal(games.find(g=>g.titel==='Paaradies').port,8107)
-  assert.equal(games.find(g=>g.titel==='Hirnschmalz').port,8108)
+  assert.equal(games.length,11)
+  assert.ok(!games.some(g=>g.port===8108))
+  assert.equal(games.find(g=>g.titel==='MühlenMischmasch').port,8109)
   for(const game of games) {
     assert.ok(game.port>0 && game.port<=65535)
     assert.equal((await get(game.bild)).status,200)

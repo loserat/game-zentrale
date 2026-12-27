@@ -53,16 +53,24 @@ test('Game and live dashboard use the same nine colors in the same order', () =>
 })
 
 test('Sudoku rewards share one balance, independent of redemption history', () => {
-  const {s, rewards, rewardCount, rewardState} = vm.runInNewContext([
+  const {s, rewards, rewardCount, rewardState, setRedemption} = vm.runInNewContext([
     'const s={points:4000,redeemed:{coffee:3}}',
     section('let rewards=', 'function updateGift()'),
-    ';({s,rewards,rewardCount,rewardState})'
+    ';({s,rewards,rewardCount,rewardState,setRedemption})'
   ].join('\n'))
   const coffee = {id:'coffee',step:2000}
   const movie = {id:'movie',step:4000}
   rewards.push(coffee,movie)
   assert.equal(rewardCount(),2)
   assert.equal(rewardState(coffee).available,2)
+  setRedemption({redemption:{remaining:1}})
+  assert.equal(rewardState(coffee).available,1)
+  assert.equal(rewardCount(),2)
+  setRedemption({redemption:{remaining:0}})
+  assert.equal(rewardCount(),0)
+  assert.equal(rewardState(movie).available,0)
+  setRedemption({redemption:null})
+  assert.equal(rewardCount(),2)
   s.points -= coffee.step
   assert.equal(rewardCount(),1)
   assert.equal(rewardState(coffee).available,1)

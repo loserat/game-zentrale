@@ -447,14 +447,13 @@ $('friendship').onclick=()=>{
  drawFriendship()
 }
 const offers=cat?{treat:'Leckerli',fish:'Fisch'}:{carrot:'Karotte',cucumber:'Gurke'}
-const sources={pflege:'Pflegeserie',hirn:'Hirnschmalz',sudoku:'Sudoku Twist',blocksport:'Blocksport',knueppel:'Knüppel',alien:'Alien ärgert sich',quadro:'quadro4quatschi',flotte:'Flottenfunk',paare:'Paaradies',bruno:'Bruno'}
+const sources={pflege:'Pflegeserie',muehle:'MühlenMischmasch',sudoku:'Sudoku Twist',blocksport:'Blocksport',knueppel:'Knüppel',alien:'Alien ärgert sich',quadro:'quadro4quatschi',flotte:'Flottenfunk',paare:'Paaradies',bruno:'Bruno'}
 function careRate(r){
  return r.first+' FP · ab Tag 3 je '+r.third+' FP · ab Tag 7 je '+r.seventh+' FP'+(r.bonus?' · Jeder '+r.every+'. Tag in Folge +'+r.bonus+' FP':'')
 }
 function rateText(id){
  if(id==='pflege')return ['ponygotchi','kotzi'].map(k=>(k==='kotzi'?'Katze · ':'Pony · ')+careRate(wallet.rates[k])).join(' / ')
  const r=wallet.rates[id],{rounds=0,extra=0}=wallet.played[id]||{}
- if(id==='hirn')return r.round+' FP je Runde · Sieg +'+r.win+' · Rekord +'+r.record+' · Tagesmix +'+r.daily+' · 7/30 Tage +'+r.week+'/'+r.month+' · Limit '+r.cap+' FP/Tag'+(r.bonus?' · '+(rounds%r.every)+'/'+r.every+' bis +'+r.bonus+' FP':'')
  const base=r.unit?r.points+' FP je '+r.unit+' Spielpunkte':'Sieg '+r.win+' FP · Niederlage '+r.loss+' FP'+('draw' in r?' · Remis '+r.draw+' FP':'')+('pair' in r?' · Solo '+r.pair+' FP je Paar':'')
  return base+(r.round?' · Abschluss +'+r.round+' FP':'')+(r.bonus?' · '+(rounds%r.every)+'/'+r.every+' bis +'+r.bonus+' FP':'')+
   (rounds?' · '+rounds+' abgeschlossen':'')+(extra?' · davon '+extra+' FP Bonus':'')
@@ -474,7 +473,8 @@ function refreshMarket(){
   buy.textContent=price?'Kaufen · '+price+' FP':'Kein Zugriff'
   buy.disabled=buying||!wallet||wallet.balance<price
  }
- $('earned').textContent=Object.values(wallet?.byGame||{}).reduce((a,b)=>a+b,0)+' FP gesammelt · '+(wallet?.used||0)+' ausgegeben'
+ const earlier=Object.entries(wallet?.byGame||{}).reduce((n,[id,amount])=>n+(Object.hasOwn(sources,id)?0:amount),0)
+ $('earned').textContent=Object.values(wallet?.byGame||{}).reduce((a,b)=>a+b,0)+' FP gesammelt'+(earlier?' (davon '+earlier+' aus früheren Spielen)':'')+' · '+(wallet?.used||0)+' ausgegeben'
  for(const id of Object.keys(sources)){
   $('gain-'+id).textContent=(wallet?.byGame[id]||0)+' FP'
   $('rate-'+id).textContent=wallet?rateText(id):'Futterkonto nicht verfügbar'

@@ -26,7 +26,7 @@ test('Volle Spalten, ungültige Spalten und Unentschieden',()=>{
  assert.equal(draw.winner,null)
 })
 test('Sternsprung, Fangen, Extra-Wurf und eigene Blockade',()=>{
- const g=fresh('alien',names)
+ const g=fresh('alien',names,0,null)
  g.pieces[1][0]=19
  const rolled=move(g,{type:'roll'},()=>6)
  assert.throws(()=>move(rolled,{type:'roll'},()=>2))
@@ -42,10 +42,10 @@ test('Sternsprung, Fangen, Extra-Wurf und eigene Blockade',()=>{
 })
 test('Beide Plätze erreichen das Ziel, kein Würfeln nach dem Sieg',()=>{
  for(const starter of [0,1]){
-  let g=fresh('alien',names,starter)
+  let g=fresh('alien',names,starter,null)
   for(let n=0;!g.done&&n<200;n++){
    g=move(g,{type:'roll'},()=>6)
-   const index=[0,1,2].find(i=>flight(g,i))
+   const index=[...g.pieces[g.turn].keys()].find(i=>flight(g,i))
    g=move(g,{type:'fly',index})
   }
   assert.equal(score(g,starter),3)
@@ -70,7 +70,8 @@ for(const kind of ['alien','quadro'])test(kind+' · Tisch, zwei Geräte, Zugrech
   return {status:r.status,...await r.json()}
  }
  assert.equal((await api({op:'create',name:''})).status,400)
- const a=await api({op:'create',name:names[0]})
+ if(kind==='alien')assert.equal((await api({op:'create',name:names[0],rules:{count:7}})).status,400)
+ const a=await api({op:'create',name:names[0],rules:{map:'sol',count:5}})
  const code=a.code
  const link=invite.link(url,code,'192.0.2.10')
  assert.equal(invite.parse(new URL(link).hash),code)
@@ -78,6 +79,7 @@ for(const kind of ['alien','quadro'])test(kind+' · Tisch, zwei Geräte, Zugrech
  assert.equal((await api({op:'join',code,name:names[0]})).status,400)
  const b=await api({op:'join',code,name:names[1]})
  assert.equal(b.ready,true)
+ if(kind==='alien')assert.deepEqual(b.game.rules,{map:'sol',count:5,length:40})
  assert.equal((await api({op:'join',code,name:'Drei'})).status,409)
  assert.equal((await api({op:'sync',code,token:'bad'})).status,403)
  let state=b
@@ -96,7 +98,7 @@ for(const kind of ['alien','quadro'])test(kind+' · Tisch, zwei Geräte, Zugrech
   let action
   if(kind==='quadro')action={type:'drop',index:g.turn}
   else if(!g.die)action={type:'roll'}
-  else action={type:'fly',index:[0,1,2].find(j=>flight(g,j))}
+  else action={type:'fly',index:[...g.pieces[g.turn].keys()].find(j=>flight(g,j))}
   state=await act(g.turn,action)
   assert.equal(state.status,200)
  }
@@ -113,5 +115,6 @@ for(const kind of ['alien','quadro'])test(kind+' · Tisch, zwei Geräte, Zugrech
  const next=await api({op:'sync',code,token:b.token})
  assert.equal(next.game.turn,1)
  assert.equal(next.game.moves,0)
+ if(kind==='alien')assert.deepEqual(next.game.rules,b.game.rules)
  assert.equal(next.results[0].winner,state.game.winner)
 })

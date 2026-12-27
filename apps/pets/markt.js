@@ -3,17 +3,18 @@ const fs=require('node:fs')
 const {DatabaseSync}=require('node:sqlite')
 const {createHash,createPublicKey,verify}=require('node:crypto')
 const {pets}=require('./pflege')
-const games=['sudoku','blocksport','knueppel','alien','quadro','flotte','bruno','paare','hirn']
+const games=['sudoku','blocksport','knueppel','alien','quadro','flotte','bruno','paare','muehle']
 const units={sudoku:10,blocksport:50,knueppel:5}
 const careDefaults={first:2,third:5,seventh:10,every:10,bonus:0}
 const defaults={ponygotchi:careDefaults,kotzi:careDefaults}
 for(const name of games){
  const award=units[name]?{unit:units[name],points:1}:{win:30,loss:10}
- if(['quadro','paare','bruno'].includes(name))award.draw=20
+ if(['quadro','paare','bruno','muehle'].includes(name))award.draw=20
  if(name==='paare')award.pair=1
  defaults[name]={...award,round:0,every:10,bonus:5}
 }
-defaults.hirn={round:2,win:8,record:5,daily:8,week:25,month:100,cap:150,every:10,bonus:5}
+// Only settle already issued receipts on installations with the old public key.
+const legacyRule={round:2,win:8,record:5,daily:8,week:25,month:100,cap:150,every:10,bonus:5}
 const berlin=new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Berlin'})
 function market(dir){
  const db=new DatabaseSync(dir+'/futter.sqlite')
@@ -33,7 +34,7 @@ function market(dir){
    );
  `)
  const keys=new Map()
- for(const game of games){
+ for(const game of [...games,'hirn']){
   const file=dir+'/.pony-'+game+'.pub'
   if(fs.existsSync(file))keys.set(game,createPublicKey(fs.readFileSync(file)))
  }
@@ -55,8 +56,10 @@ function market(dir){
  const change=db.prepare('INSERT INTO rates VALUES (?,?,?) ON CONFLICT(game) DO UPDATE SET version=excluded.version,rule=excluded.rule')
  const profile=db.prepare('SELECT * FROM training WHERE wallet=?')
  const saveTraining=db.prepare('INSERT OR REPLACE INTO training VALUES (?,?,?,?,?,?)')
+ let previousRule=legacyRule
  const rates={...defaults},versions=Object.fromEntries(Object.keys(defaults).map(game=>[game,0]))
  for(const {game,rule,version} of db.prepare('SELECT * FROM rates').all()){
+  if(game==='hirn'){previousRule=JSON.parse(rule);continue}
   rates[game]=JSON.parse(rule)
   versions[game]=version
  }
@@ -81,7 +84,7 @@ function market(dir){
  // Settle only advances over the highest signed counts for this source.
  // Multiple tables contribute to the same personal milestone for a game.
  function settle(owner,game,id,n,counts){
-  const src=game+':'+id,rule=rates[game]
+  const src=game+':'+id,rule=game==='hirn'?previousRule:rates[game]
   const prior=total.get(src)?.total||0
   const saved=counter.get(src)
   if(!counts){

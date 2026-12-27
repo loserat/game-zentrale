@@ -10,5 +10,5 @@ const spiele = [
   {titel:'Flottenfunk', port:8105, bild:'flotte.svg', spieler:'1–2', bot:true, genre:'Schiffe versenken'},
   {titel:'Bruno', port:8106, bild:'bruno.svg', spieler:'1–2', bot:true, genre:'Kartenduell'},
   {titel:'Paaradies', port:8107, bild:'paare.svg', spieler:'1–2', bot:true, genre:'Paarsuche'},
-  {titel:'Hirnschmalz', port:8108, bild:'hirn.svg', spieler:'1–2', bot:true, genre:'10 Denkspiele'}
+  {titel:'MühlenMischmasch', port:8109, bild:'muehle.svg', spieler:'1–2', bot:true, genre:'Mühle'}
 ]

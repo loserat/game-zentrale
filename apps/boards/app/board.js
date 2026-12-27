@@ -68,5 +68,5 @@ const Board=(()=>{
   if(g.kind==='quadro')return names[a.seat]+' · Spalte '+(a.index+1)+' · Zug '+g.moves
   return names[a.seat]+' · Alien '+(a.index+1)+' · '+a.die+' gewürfelt'+(a.to===orbit?' · Im Ziel!':a.hit>=0?' · Gefangen!':a.jump?' · Sternsprung!':'')+(a.die===6&&!g.done?' · Extra-Wurf':'')
  }
- return {drops,orbitBoard,choices,note}
+ return {drops,orbitBoard,choices,note,drawDie}
 })()

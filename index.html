@@ -170,6 +170,15 @@ input:checked:before{transform:translateX(18px)}
  font-size:.75em;color:white;background:#cc326b;font-weight:750}
 .rewardSummary,.rewardTitle,.balance,.confirmReward{display:flex;align-items:center;gap:10px}
 .rewardSummary{color:var(--accent);font-size:15px;margin-bottom:10px;flex-wrap:wrap}
+#gift.awaiting{background:var(--pale);box-shadow:inset 0 0 0 2px var(--accent)}
+.receipt{padding:14px;background:var(--peer);border-radius:16px;margin:10px 0;overflow-wrap:anywhere}
+.receipt small{display:block;margin:4px 0 10px;font-size:13px}
+.receipt p{color:var(--ink);font-weight:600}
+.receipt div{display:flex;flex-wrap:wrap;gap:7px;margin-top:8px}
+.receipt button{flex:1 0 98px;min-height:44px;background:var(--surface);color:var(--accent);border-radius:12px;font-size:14px}
+.receipt button:first-child{color:white;background:#14745b}
+.limitNotice{background:var(--peer);border-radius:14px;padding:10px 13px;font-size:14px;line-height:1.45}
+.limitNotice strong{display:block;color:var(--accent);font-variant-numeric:tabular-nums}
 .rewardSummary span{margin-left:auto;color:var(--muted);font-size:14px}
 .reward,.confirmReward{background:var(--paper);border-radius:17px;padding:10px 13px;margin:8px 0}
 .rewardTitle strong,.confirmReward strong{display:block;font-size:16px;line-height:1.25}
@@ -221,6 +230,8 @@ input:checked:before{transform:translateX(18px)}
 #playerCode{color:var(--accent);font-weight:650}
 #adminNotice{position:fixed;top:8%;left:50%;transform:translateX(-50%);padding:13px 20px;background:#6037ba;color:white;border-radius:20px;box-shadow:0 10px 24px #29145330;pointer-events:none;z-index:10;text-align:center}
 </style>
+<link rel="stylesheet" href="/jahresblick.css">
+<script defer src="/jahresblick.js"></script>
 </head>
 <body>
 <main inert>
@@ -428,6 +439,8 @@ function save(){
   if(!r.ok)throw Error()
   const update=r.status===200?await r.json():null
   if(current===revision&&stillCurrent()){
+   const confirmation=redemptionPending
+   const limitsChanged=setRedemption(update)
    if(update?.wallet){
     Object.assign(s,update.wallet,{adminBonus:update.bonus,claimTimes:[],undoReceipt:null})
     localStorage.sudoku=lastLocal=JSON.stringify(s)
@@ -435,6 +448,9 @@ function save(){
     if(modal.open&&modal.querySelector('.rewardSummary,.confirmReward')){
      showRewards('Guthaben abgeglichen. Bitte prüfe deine Einlösungen.')
     }
+   }else if(limitsChanged){
+    updateGift()
+    if(modal.open&&modal.querySelector('.rewardSummary,.confirmReward'))showRewards(confirmation)
    }
    dirty=false
    syncStatus(true)
@@ -990,24 +1006,96 @@ function hint(){
 }
 // Every reward draws from the same balance. Counts only describe past purchases.
 let rewards=/*REWARDS*/[]
+let redemption=/*REDEMPTION*/null,redemptionPending='',serverOffset=0
 function clearLastClaim(){
  s.lastClaim=s.lastReceipt=null
  s.lastCost=0
 }
 function rewardState(reward,points=s.points){
- const available=Math.floor(points/reward.step)
+ const available=redemptionPending?0:Math.min(Math.floor(points/reward.step),redemption?.remaining??Infinity)
  const used=s.redeemed[reward.id]??0
  const progress=Math.min(points,reward.step)
  return {used,available,progress,missing:reward.step-progress}
 }
 function rewardCount(){
- return rewards.filter(r=>s.points>=r.step).length
+ return rewards.filter(r=>rewardState(r).available>0).length
+}
+function setRedemption(info){
+ const next=info?.redemption??null
+ if(info?.serverTime)serverOffset=info.serverTime-Date.now()
+ const changed=Boolean(redemptionPending)||JSON.stringify(redemption)!==JSON.stringify(next)
+ redemptionPending=''
+ redemption=next
+ return changed
+}
+function limitNotice(){
+ if(redemptionPending)return '<p role="status">Warte auf Bestätigung vom Server …</p>'
+ if(!redemption)return ''
+ if(redemption.checking)return '<p>Einlöselimits werden geprüft. Dazu brauchst du eine Verbindung zum Server.</p>'
+ const {limits:{max,hours,open,waitMinutes},openCount,used,nextAt}=redemption
+ const rules=[]
+ if(max)rules.push(used+' von '+max+' in den letzten '+hours+' Std.')
+ if(waitMinutes)rules.push((waitMinutes%60?waitMinutes+' Min.':waitMinutes/60+' Std.')+' Abstand')
+ if(open)rules.push(openCount+' von '+open+' offen')
+ const needed=open?openCount-open+1:0
+ return '<div class="limitNotice">'+rules.join(' · ')+
+  (needed>0?'<strong>Erst nach '+(needed===1?'einer bestätigten Belohnung':needed+' bestätigten Belohnungen')+' wird wieder ein Platz frei.</strong>':'')+
+  (nextAt?'<strong>'+(needed>0?'Wartezeit endet':'Nächste Einlösung')+' <span id="rewardWait"></span></strong>':'')+'</div>'
+}
+function updateRewardTimer(){
+ const timer=$('rewardWait')
+ if(!timer||!redemption?.nextAt)return
+ const seconds=Math.ceil((redemption.nextAt-Date.now()-serverOffset)/1000)
+ timer.textContent=seconds>0?'in '+(seconds>=3600?Math.floor(seconds/3600)+':':'')+formatTime(seconds%3600):'· Freigabe wird geprüft …'
+}
+let confirmations=[],answering=false
+function receiptCard(c,i){
+ const stamp=t=>new Date(t).toLocaleString('de-DE',{dateStyle:'short',timeStyle:'short'})
+ return '<section class="receipt"><strong>'+htmlText(c.reward)+'</strong>'+
+  '<small>Eingelöst am '+stamp(c.at)+'<br>Als erfüllt gemeldet am '+stamp(c.reportedAt)+'</small>'+
+  '<p>Hast du diese Belohnung erhalten?</p><div>'+
+  '<button data-received="yes" data-index="'+i+'">Ja, erhalten</button>'+
+  '<button data-received="no" data-index="'+i+'">Noch nicht</button></div></section>'
+}
+async function answerReceipt(c,received){
+ if(!c||answering||!stillCurrent())return
+ answering=true
+ pulseSequence++
+ for(const b of modal.querySelectorAll('[data-received]'))b.disabled=true
+ let message
+ try{
+  const response=await fetch('/reward-confirmation',{method:'POST',headers,signal:AbortSignal.timeout(6000),
+   body:JSON.stringify({id:c.id,report:c.report,received})})
+  if(response.status===410)return removedProfile()
+  if(!response.ok&&![404,409].includes(response.status))throw Error()
+  const info=await response.json()
+  if(!stillCurrent())return
+  if(response.ok){
+   confirmations=info.confirmations
+   if(!redemptionPending)setRedemption(info)
+   message=received?'Danke! Erhalt bestätigt.':'Der Admin sieht jetzt, dass du die Belohnung noch nicht erhalten hast.'
+  }else{
+   confirmations=confirmations.filter(item=>item!==c)
+   message='Diese Anfrage ist nicht mehr aktuell.'
+  }
+ }catch{
+  message='Antwort konnte nicht bestätigt werden. Bitte prüfe die Verbindung und versuche es erneut.'
+ }finally{
+  answering=false
+  pulseSequence++
+ }
+ updateGift()
+ if(modal.open&&modal.querySelector('.rewardSummary'))showRewards(message)
+ pulse()
 }
 function updateGift(){
  const count=rewardCount()
- $('badge').hidden=!count
- $('badge').textContent=count>99?'99+':count
- $('gift').setAttribute('aria-label','Belohnungen, '+count+' verfügbar')
+ const waiting=confirmations.length
+ $('badge').hidden=!count&&!waiting
+ $('badge').textContent=waiting?'!':count>99?'99+':count
+ $('gift').classList.toggle('awaiting',Boolean(waiting))
+ $('gift').title=waiting?'Erhalt bestätigen':'Belohnungen'
+ $('gift').setAttribute('aria-label',waiting?'Belohnungen, Erhalt bestätigen ('+waiting+')':'Belohnungen, '+count+' verfügbar')
 }
 function pointText(n){
  return n.toLocaleString('de-DE')+(n===1?' Punkt':' Punkte')
@@ -1021,7 +1109,7 @@ function rewardCard(reward){
  return '<section class="reward '+id+' '+iconClass(reward)+'">'+
   '<div class="rewardTitle"><span class="stamp">'+icon(reward.icon)+'</span><div><strong>'+htmlText(name)+'</strong><small>Preis · '+pointText(step)+'</small></div></div>'+
   '<div class="track"><div style="width:'+100*progress/step+'%"></div></div>'+
-  '<small>'+(missing?'Noch '+pointText(missing)+' nötig':'Nach Einlösung bleiben '+pointText(s.points-step))+'</small>'+
+  '<small>'+(missing?'Noch '+pointText(missing)+' nötig':!available?'Genug Punkte vorhanden':'Nach Einlösung bleiben '+pointText(s.points-step))+'</small>'+
   (available||used?'<div class="balance"><span>'+available+'× möglich'+(used?' · '+used+' eingelöst':'')+'</span>'+
    (available?'<button data-claim="'+id+'" aria-label="'+htmlText(name)+' einlösen">Einlösen</button>':'')+'</div>':'')+
   '</section>'
@@ -1031,9 +1119,17 @@ function showRewards(message=''){
  popup('Belohnungen',
   '<div class="rewardSummary">'+icon('gift')+'<strong>'+pointText(s.points)+'</strong><span>'+count+' zur Auswahl</span></div>'+
   (message?'<p role="status">'+htmlText(message)+'</p>':'')+
-  rewards.map(rewardCard).join('')+
+  (confirmations.length?'<h3>Erhalt bestätigen</h3>'+confirmations.map(receiptCard).join(''):'')+
+  limitNotice()+rewards.map(rewardCard).join('')+
+  '<button class="option" onclick="yearlyRewards()">'+icon('chart')+' Jahresrückblick</button>'+
   '<p>Jede Einlösung wird direkt von deinem Guthaben abgezogen.</p>'+
-  (s.lastClaim?'<button class="reverse" onclick="confirmReward(s.lastClaim,true)">'+icon('undo')+' Letzte Einlösung rückgängig machen</button>':''))
+  (!redemptionPending&&s.lastClaim?'<button class="reverse" onclick="confirmReward(s.lastClaim,true)">'+icon('undo')+' Letzte Einlösung rückgängig machen</button>':''))
+ updateRewardTimer()
+ modal.querySelectorAll('[data-received]').forEach(button=>{
+  const c=confirmations[button.dataset.index]
+  button.disabled=answering
+  button.onclick=()=>answerReceipt(c,button.dataset.received==='yes')
+ })
  modal.querySelectorAll('[data-claim]').forEach(button=>{
   button.onclick=()=>confirmReward(button.dataset.claim,false)
  })
@@ -1049,7 +1145,7 @@ function confirmReward(id,reverse){
  popup(reverse?'Einlösung aufheben?':'Jetzt einlösen?',
   '<div class="confirmReward '+id+' '+iconClass(reward)+'"><span class="stamp">'+icon(reward.icon)+'</span><strong>'+htmlText(reward.name)+'</strong></div>'+
   row('Guthaben',pointText(balance))+row(reverse?'Gutschrift':'Preis',(reverse?'+':'−')+pointText(cost))+row('Danach',pointText(next))+
-  '<p>'+(reverse?'Die offene Belohnung wird storniert.':'Nach der Einlösung hat der Admin 24 Stunden Zeit, die Belohnung zu erfüllen.')+'</p>'+
+  '<p>'+(reverse?'Die offene Belohnung wird storniert.':'Nach der Einlösung hat der Admin 24 Stunden Zeit, die Belohnung zu erfüllen. Bestätige danach hier den Erhalt.')+'</p>'+
   (reward.icon==='gift'&&!reverse?'<p>Die App vermerkt nur die Einlösung. Sie kauft oder versendet nichts.</p>':'')+
   '<button class="primary" id="acceptReward">'+(reverse?'Einlösung aufheben':'Jetzt einlösen')+'</button>'+
   '<button class="cancelReward" onclick="showRewards()">Abbrechen</button>',null)
@@ -1057,8 +1153,11 @@ function confirmReward(id,reverse){
  accept.onclick=()=>{
   if(!accept.isConnected||accept.disabled||!stillCurrent())return
   if(balance!==s.points||!rewards.includes(reward)||next<0||(reverse&&s.lastClaim!==id))return showRewards()
+  if(redemptionPending||(!reverse&&!rewardState(reward).available))return showRewards()
   accept.disabled=true
   pulseSequence++
+  const confirmation=(reverse?'+':'−')+pointText(cost)+' · '+reward.name
+  redemptionPending=redemption?confirmation:''
   s.points=next
   s.rewardSpent+=reverse?-cost:cost
   s.redeemed[id]=used+(reverse?-1:1)
@@ -1076,11 +1175,11 @@ function confirmReward(id,reverse){
   }
   draw()
   save()
-  showRewards((reverse?'+':'−')+pointText(cost)+' · '+reward.name)
+  showRewards(redemptionPending?'':confirmation)
  }
 }
 function rewardNotice(previous){
- const unlocked=rewards.filter(r=>previous<r.step&&s.points>=r.step)
+ const unlocked=rewards.filter(r=>previous<r.step&&rewardState(r).available>0)
  if(!unlocked.length)return ''
  const text=unlocked.length===1?'Neue Belohnung freigeschaltet!':unlocked.length+' neue Belohnungen freigeschaltet!'
  return '<button class="option unlocked" onclick="showRewards()">'+icon('gift')+text+'</button>'
@@ -1140,10 +1239,20 @@ function showTempo(){
   '<h3>Drehbonus</h3><p id="bonusDescription">'+bonusDescription()+'</p>'+
   '<h3>Wann endet die Serie?</h3><p>Nach zehn Sekunden, bei Fehlern, Tipps, Löschen, Zurück und Pausen. Schon verdiente Bonuspunkte richtig belegter Felder bleiben erhalten.</p><p>Den Tempobonus gibt es beim Abschluss. Jedes Feld zählt nur einmal. Pro Tipp werden bis zu 10 Rätselpunkte abgezogen.</p>')
 }
+function yearlyRewards(){
+ popup('Jahresrückblick','<div id="rewardYears"></div>','Zurück zum Spiel')
+ showRewardYears($('rewardYears'),async()=>{
+  await queue
+  const response=await fetch('/reward-years',{headers,signal:AbortSignal.timeout(7000)})
+  if(!response.ok)throw Error()
+  return response.json()
+ })
+}
 function stats(){
  const solved=s.results.reduce((n,r)=>n+r.solved,0)
  popup('Deine Statistik','<div class="tiles"><div><small>Guthaben</small><strong>'+s.points.toLocaleString('de-DE')+'</strong></div><div><small>Gelöst</small><strong>'+solved+'</strong></div></div>'+
   row('Gesammelt',pointText(s.points+s.rewardSpent))+row('Eingelöst',pointText(s.rewardSpent))+
+  '<button class="option" onclick="yearlyRewards()">'+icon('gift')+' Jahresrückblick · Belohnungen</button>'+
   s.results.map((r,i)=>'<h3>'+levels[i]+' · '+r.solved+' gelöst</h3>'+row('Bestzeit',r.best===null?'–':formatTime(r.best))+row('Punkterekord',r.solved?r.high+' Pkt.':'–')).join('')+
   '<p style="margin-top:16px">Zeiten und Rekorde zählen ab dem Statistik-Update in diesem Browser. Frühere Punkte sind in der Gesamtsumme enthalten.</p>')
 }
@@ -1245,6 +1354,14 @@ async function adminRestore(){
   location.reload()
  }catch{restoring=false;syncStatus(false)}
 }
+let noticeTimer
+function showNotice(message){
+ const notice=$('adminNotice')
+ notice.textContent=message
+ notice.hidden=false
+ clearTimeout(noticeTimer)
+ noticeTimer=setTimeout(()=>notice.hidden=true,4500)
+}
 async function pulse(leaving=false){
  if(!s||stale||restoring||!key)return
  const seq=++pulseSequence
@@ -1266,7 +1383,15 @@ async function pulse(leaving=false){
    clearLastClaim()
    save()
   }
-  if(completed||JSON.stringify(rewards)!==JSON.stringify(info.catalog)){
+  const next=info.confirmations||[]
+  const changed=!answering&&JSON.stringify(next)!==JSON.stringify(confirmations)
+  if(changed){
+   if(next.some(c=>!confirmations.some(old=>old.id===c.id&&old.report===c.report))&&!modal.open)
+    showNotice('Bitte bestätige im Geschenk, ob du deine Belohnung erhalten hast.')
+   confirmations=next
+  }
+  const limitsChanged=!redemptionPending&&!answering&&setRedemption(info)
+  if(changed||completed||limitsChanged||JSON.stringify(rewards)!==JSON.stringify(info.catalog)){
    rewards=info.catalog
    updateGift()
    if(modal.open&&modal.querySelector('.rewardSummary,.confirmReward'))showRewards()
@@ -1278,10 +1403,7 @@ async function pulse(leaving=false){
    draw()
    save()
    if(modal.open&&modal.querySelector('.rewardSummary,.confirmReward'))showRewards()
-   const notice=$('adminNotice')
-   notice.textContent='+'+pointText(credit)+' vom Admin'
-   notice.hidden=false
-   setTimeout(()=>notice.hidden=true,4500)
+   showNotice('+'+pointText(credit)+' vom Admin')
   }
  }catch{/* Local play continues while the server is unreachable. */}
 }
@@ -1323,6 +1445,7 @@ async function boot(){
  queue.then(()=>pulse())
  setInterval(()=>{if(!document.hidden)pulse()},4000)
  setInterval(()=>{
+  if(modal.open&&!document.hidden)updateRewardTimer()
   if(!s.done&&!document.hidden&&!modal.open&&!stale){
    s.seconds++
    clock()

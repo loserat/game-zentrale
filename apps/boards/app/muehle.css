@@ -1,0 +1,52 @@
+:root[data-game=muehle]{color-scheme:light;--ink:#293b40;--muted:#586466;--paper:#fffdf6;--edge:#e1d9bf;--soft:#efeddf;--primary:#19705d;--shade:#104a40;--solid:#fff;--a:#077665;--b:#ba3755;--shadow:#58503322}
+body{background:radial-gradient(#47755f10 1.4px,transparent 1.5px) 0 0 /22px 22px,radial-gradient(ellipse at 90% 15%,#ffe4b1,transparent 54%),linear-gradient(160deg,#fff9e8 20%,#dbefe3);font-family:ui-rounded,system-ui,sans-serif}
+#title{color:var(--a);font-size:clamp(20px,5.6vw,32px)}
+#skill{border:none;text-align:center;padding:0;margin:20px 0 0;display:flex;gap:6px;min-width:0}
+#skill legend{font-size:13px;font-weight:720;margin:auto auto 6px}
+#skill button{flex:1;background:var(--soft);border-radius:13px;min-height:44px;font-size:14px}
+#skill [aria-pressed=true]{color:white;background:#345d56}
+#bot{background:#ffda8a;color:#553b29;margin-top:8px}
+#switch{margin:0}
+.player img{width:clamp(30px,8vw,42px)}
+.player small{font-size:clamp(11px,3vw,13px)}
+.player.active{background:#fff;box-shadow:0 3px var(--team)}
+.player.active b{color:var(--team)}
+#turn{margin:16px 0 12px}
+#field{width:min(100%,max(286px,100svh - 335px),545px);margin:0 auto 13px;display:grid;grid-template-columns:repeat(7,1fr);grid-template-rows:repeat(7,1fr);position:relative;aspect-ratio:1;border-radius:6%;container-type:inline-size;isolation:isolate;color:#855332;
+ background:repeating-linear-gradient(3deg,#fff4d108 0 3px,#87470909 3px 4px),radial-gradient(ellipse at 33% 19%,#ffe9b6,transparent 60%),linear-gradient(128deg,#e6a457,#ffdc9b 50%,#ecac64);
+ box-shadow:inset 0 0 0 3px #be793e,inset 0 0 0 6px #ffecad,inset 0 0 20px #89411645,0 6px 0 #96562e,0 14px 22px #8c4c182f}
+#field.night{background:radial-gradient(ellipse at 50% 35%,#374674,#1b2241);color:#bfcef9;box-shadow:inset 0 0 0 3px #535481,inset 0 0 0 5px #99b4d8,0 6px 0 #171e39,0 13px 24px #25165730}
+#field svg{position:absolute;width:100%;height:100%;pointer-events:none}
+#field polyline{fill:none;stroke:currentColor;stroke-width:6;stroke-linecap:round;stroke-linejoin:round}
+#field .formed{stroke:#f7a20e;stroke-width:12;filter:drop-shadow(0 1px 3px #814219)}
+#field.night .formed{stroke:#ffdd6b}
+.x0{grid-column:1}.x1{grid-column:2}.x2{grid-column:3}.x3{grid-column:4}.x4{grid-column:5}.x5{grid-column:6}.x6{grid-column:7}
+.y0{grid-row:1}.y1{grid-row:2}.y2{grid-row:3}.y3{grid-row:4}.y4{grid-row:5}.y5{grid-row:6}.y6{grid-row:7}
+.spot{position:relative;border-radius:40%;opacity:1}
+.spot span{display:grid;place-items:center;position:absolute;aspect-ratio:1;width:29%;background:currentColor;border-radius:50%;box-shadow:0 1px 1px #fff8;transition:width .14s,transform .15s}
+.spot.target span{width:41%;background:#167764;border:2px solid #fff9ce;box-shadow:0 1px 4px #68371d66}
+.night .target span{background:#9affe3;border-color:#228e85}
+.stone span{width:78%;background:url(/p0.svg) center/contain no-repeat;box-shadow:none;filter:drop-shadow(0 .75cqw .38cqw #4d321b52)}
+.stone.p1 span{background-image:url(/p1.svg)}
+.stone.movable span,.stone.recent span{outline:2px solid white;outline-offset:-1px}
+.stone.recent:before,.spot.selected:before{content:'';position:absolute;width:88%;aspect-ratio:1;border-radius:50%;border:2px dashed currentColor}
+.spot.selected span{transform:translateY(-8%) scale(1.09)}
+.spot.selected:before{border:3px solid #007459;background:#9cf4dc}
+.spot.capture span{outline:3px solid white}
+.spot.capture:after{position:absolute;content:'×';font:900 4cqw/1 system-ui;background:#992543;color:white;right:2%;top:0;width:5.4cqw;aspect-ratio:1;display:grid;place-items:center;border:1px solid white;border-radius:50%}
+@media(hover:hover){.spot:enabled:hover span{transform:scale(1.13)}}
+#controls{justify-content:center;flex-wrap:wrap;font-size:14px}
+#controls button{padding:7px 12px;border-radius:14px;min-height:44px;background:var(--paper);color:var(--a);box-shadow:0 2px var(--shadow)}
+#controls button:disabled{opacity:.55}
+#note{margin-top:8px;font-size:13px;color:var(--muted)}
+@media(max-width:365px){#controls{font-size:12px}#controls button{padding-inline:8px}.player{gap:4px;padding-inline:5px}}
+@media(max-height:700px){#turn{margin:10px auto 6px}#field{width:min(100%,max(265px,100svh - 296px))}#skill{margin-top:12px}}
+@media (orientation:landscape) and (max-height:510px) and (min-width:610px){
+ #field{width:min(100%,100svh - 94px);margin:0 auto}
+ #turn{margin:0}
+ #title{font-size:clamp(16px,2.7vw,23px)}
+ #controls{font-size:12px}
+ #controls button{padding:5px}
+ .player img{width:25px}
+}
+@media(prefers-reduced-motion:reduce){.spot span{transition:none}}

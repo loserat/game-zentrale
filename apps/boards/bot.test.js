@@ -33,7 +33,7 @@ for(const kind of ['alien','quadro'])test(kind+' mit Bot · Zugrecht, Speicherun
  assert.equal((await api({op:'sync',code,token:null})).status,403)
  let resumed=false
  for(let steps=0;!state.game.done;steps++){
-  assert.ok(steps<500)
+  assert.ok(steps<1600)
   const g=state.game
   if(g.turn===1){
    if(!resumed){
@@ -50,7 +50,7 @@ for(const kind of ['alien','quadro'])test(kind+' mit Bot · Zugrecht, Speicherun
    state=first
   }else{
    const action=kind==='quadro'?{type:'drop',index:g.board.indexOf(0)}:
-    g.die?{type:'fly',index:[0,1,2].find(i=>rules.flight(g,i))}:{type:'roll'}
+    g.die?{type:'fly',index:[...g.pieces[g.turn].keys()].find(i=>rules.flight(g,i))}:{type:'roll'}
    state=await play('move',action)
   }
   assert.equal(state.status,200)
@@ -75,7 +75,7 @@ test('quadro · blockiert eine Dreierreihe und zieht einen Sieg vor',()=>{
  assert.equal(bot(play([0,5,1,5,2,5,7]))[0].index,5)
 })
 test('Alien · letzter Flug ins Ziel hat Vorrang',()=>{
- const g=rules.fresh('alien',['Kim','Bot'],1)
+ const g=rules.fresh('alien',['Kim','Bot'],1,null)
  g.pieces[1]=[24,24,21]
  g.die=4
  assert.deepEqual(bot(g),[{type:'fly',index:2}])

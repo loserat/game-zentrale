@@ -5,7 +5,7 @@ const path = require('node:path')
 
 const {createAdmin,gameOrigin}=require('./admin')
 const admin=createAdmin()
-const multiplayer=['knueppel','alien','quadro','flotte','bruno','paare','hirn']
+const multiplayer=['knueppel','alien','quadro','flotte','bruno','paare','muehle']
 // Fixed destinations only. Each game publishes a small public waiting list.
 async function openTables(send=fetch){
   const lists=await Promise.all(multiplayer.map(async game=>{

@@ -2,6 +2,28 @@
 
 # Änderungen
 
+## 27. Dezember 2026 · Mühle, Alien-Rennen und Sudoku-Belohnungen
+
+### Auf dem Spieltisch
+
+- **[MühlenMischmasch](docs/spiele.md#mühlenmischmasch)** ist neu. Spielt auf zwei Handys oder gegen Milla in drei Stärken. Erlaubte Züge sind markiert, Rücknahmen im Duell brauchen die Zustimmung der Gegenseite. Holz- und Nachtbrett lassen sich pro Gerät wählen.
+- **[Alien ärgert sich](docs/spiele.md#alien-ärgert-sich)** bietet Mondring, Novabucht und Sonnenwind mit ein bis fünf Aliens pro Person. Start mit Sechs, Startfeld räumen, Fangen und genaues Einrücken gelten auch gegen Novi. Bestehende Tische behalten ihre bisherigen Regeln.
+- Die Zentrale zeigt freie Plätze beider Spiele. In der Verwaltung siehst du die letzten Mühle-Züge sowie bei Alien die gewählte Karte, die Basis und die belegten Zielplätze. Die Futterpunkte lassen sich unter **Punkte & Boni** einstellen.
+
+### Sudoku Twist
+
+- **[Einlöselimits](docs/sammlung.md#verwaltung-und-datenschutz)** gelten pro Profil über alle Prämien hinweg. Anzahl im gleitenden Zeitraum, Mindestabstand und offene Wünsche sind einzeln einstellbar. Anfangs ist alles unbegrenzt. Das Geschenk zeigt die Wartezeit. Der Server prüft jede Einlösung, auch nach einer Verbindungsunterbrechung.
+- **[Erhalt bestätigen](docs/spiel.md#belohnungen)** schließt den Wunsch ab. Nach der Erfüllungsmeldung des Admins wählt das Profil **Ja, erhalten** oder **Noch nicht**. Im zweiten Fall erscheint die Aufgabe mit ihrer ursprünglichen Frist wieder in der Verwaltung. Die Punkte werden nur einmal abgezogen.
+- Der **[Jahresrückblick](docs/spiel.md#jahresrückblick)** zeigt Einlösungen pro Monat, ausgegebene Punkte, Lieblingsprämien, offene Wünsche und Erfüllungszeiten. In der Verwaltung kannst du zwischen einzelnen Profilen und der Gesamtauswertung wechseln.
+
+### Hinweise zum Update
+
+Die Sammlung enthält weiterhin elf Spiele. MühlenMischmasch nutzt Port 8109 und das neue Volume `muehle`. Hirnschmalz entfällt. Sein bisheriger Port 8108 wird frei, sobald der alte Dienst gestoppt ist. Bereits gutgeschriebene Futterpunkte bleiben erhalten. Ausstehende Belege können auf der bisherigen Installation weiterhin verbucht werden.
+
+Vor dem Wechsel [die Sammlung sichern und den alten Dienst anhalten](docs/sammlung.md#sichern-und-aktualisieren). Für die [Sudoku-Einzelinstallation](docs/betrieb.md) gehören die beiden Dateien für den Jahresrückblick aus `apps/hub/public/` zum Update.
+
+---
+
 ## 27. Dezember 2026 · Von sieben auf elf Spiele
 
 ### Vier neue Spiele
@@ -11,7 +33,7 @@
 | [Flottenfunk](docs/spiele.md#flottenfunk) | Flotte aufstellen, Zielradar und eigene Karte tauschen, optionales Sonar nutzen und Schüsse im Logbuch nachspielen |
 | [Bruno](docs/spiele.md#bruno) | Kartenduell mit drei Regelvarianten, Bären-Doppeln, anpassbarem Nachziehen und eigenen Anzeigeoptionen pro Gerät |
 | [Paaradies](docs/spiele.md#paaradies) | Paare auf 6 bis 64 Feldern suchen, fünf Motivwelten, konfigurierbare Vorschau und persönliche Solorekorde |
-| [Hirnschmalz](docs/sammlung.md#hirnschmalz) | Zehn Denkspiele, Tagesmix, Marathon, Duell, Best of 5, Team und Training mit oder ohne Pip |
+| Hirnschmalz | Zehn Denkspiele, Tagesmix, Marathon, Duell, Best of 5, Team und Training mit oder ohne Pip |
 
 ### Gemeinsam spielen
 

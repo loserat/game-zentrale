@@ -118,6 +118,8 @@ dialog .cancel{width:100%;margin-top:8px;background:transparent}
 #turnPreview{padding:12px;border-radius:12px;font-weight:650;color:var(--purple,var(--accent));background:var(--lav,var(--glow))}
 #turnBonus{margin:0 0 12px;width:100%}
 </style>
+<link rel="stylesheet" href="/jahresblick.css">
+<script defer src="/jahresblick.js"></script>
 </head>
 <body>
 <form id="login" class="card">
@@ -146,7 +148,7 @@ dialog .cancel{width:100%;margin-top:8px;background:transparent}
 </div>
 <section class="card" id="rewards" hidden>
 <div class="between"><h2>Belohnungen</h2><button id="add">Hinzufügen</button></div>
-<p>Jede Einlösung senkt das gemeinsame Guthaben für Belohnungen.</p><div id="catalog"></div></section>
+<button id="rewardLimits">Einlöselimits</button> <button id="yearly">Jahresrückblick</button><p id="limitsSummary"></p><div id="catalog"></div></section>
 </main></div>
 <dialog id="dialog"><form id="action"><div id="formBody"></div><p id="actionError" class="error"></p>
 <button id="accept" class="primary"></button><button type="button" class="cancel" id="cancel">Abbrechen</button></form></dialog>
@@ -201,19 +203,23 @@ function showClaims(result){
  const expanded=box.querySelector('details[open]')
  const label=c=>'<strong>'+esc(c.reward)+'</strong> für '+esc(c.player)+(c.cost?' · '+esc(c.cost)+' Pkt.':'')
  box.innerHTML='<h2>Belohnungen · '+(pending.length?pending.length+' offen':'Keine offen')+'</h2>'+
-  pending.map(c=>'<div class="claim"><div>'+label(c)+'<small>Eingelöst am '+stamp(c.at)+' · Fällig bis '+stamp(c.due)+'</small></div>'+
-  '<b data-due="'+c.due+'"></b><button data-complete="'+esc(c.id)+'">Erledigt</button></div>').join('')+
+  pending.map(c=>'<div class="claim"><div>'+label(c)+'<small>Eingelöst am '+stamp(c.at)+' · Fällig bis '+stamp(c.due)+'</small>'+
+   (c.reportedAt?'<small>Als erfüllt gemeldet am '+stamp(c.reportedAt)+'</small><strong>Wartet auf Bestätigung von '+esc(c.player)+'</strong></div>':
+    (c.declinedAt?'<strong>Noch nicht erhalten · '+stamp(c.declinedAt)+'</strong>':'')+'</div>'+
+    '<b data-due="'+c.due+'"></b><button data-complete="'+esc(c.id)+'">Als erfüllt melden</button>')+'</div>').join('')+
   (finished.length?'<details'+(expanded?' open':'')+'><summary>Zuletzt erledigt</summary>'+
-   finished.map(c=>'<div class="claim"><div>'+label(c)+'<small>Erledigt am '+stamp(c.doneAt)+(c.doneAt>c.due?' · Nach Ablauf der Frist':' · Frist eingehalten')+'</small></div></div>').join('')+'</details>':'')
+   finished.map(c=>'<div class="claim"><div>'+label(c)+'<small>'+
+    (c.reportedAt?'Als erfüllt gemeldet am '+stamp(c.reportedAt)+' · Bestätigt am ':'Erledigt am ')+stamp(c.doneAt)+
+    ((c.reportedAt||c.doneAt)>c.due?' · Nach Ablauf der Frist':' · Frist eingehalten')+'</small></div></div>').join('')+'</details>':'')
  tickClaims()
 }
 $('claims').onclick=e=>{
  const id=e.target.closest('button')?.dataset.complete
- const c=claims.find(entry=>entry.id===id&&!entry.doneAt)
+ const c=claims.find(entry=>entry.id===id&&!entry.doneAt&&!entry.reportedAt)
  if(!c)return
- ask('Belohnung erledigt?', '<p>Hast du <strong>'+esc(c.reward)+'</strong> für '+esc(c.player)+' vom '+stamp(c.at)+' erfüllt?</p>', 'Als erledigt bestätigen',async()=>{
-  await request('players/'+c.playerId+'/complete',{id:c.id})
-  return 'Belohnung als erledigt gespeichert.'
+ ask('Belohnung erfüllt?', '<p>Hast du <strong>'+esc(c.reward)+'</strong> für '+esc(c.player)+' vom '+stamp(c.at)+' erfüllt?</p><p>Die Einlösung bleibt offen, bis '+esc(c.player)+' den Erhalt in Sudoku bestätigt.</p>', 'Bestätigung anfragen',async()=>{
+  await request('players/'+c.playerId+'/complete',{id:c.id,report:c.report??0})
+  return 'Bestätigung angefragt.'
  })
 }
 setInterval(tickClaims,1000)
@@ -303,7 +309,7 @@ function showDetail(){
  '<div class="buttons"><button data-act="bonus" class="primary">+ Bonus</button><button data-act="backup">Jetzt sichern</button></div>'+
  '<div class="section"><h3>Aktuelle Partie</h3>'+row('Fehler seit dem Update',p.errors??'–')+row('Tipps',p.hints)+row('Drehmodus',spin)+row('Drehbonus im Rätsel',num(p.spinBonus||0)+' Pkt.')+row('Adminbonus gesamt',num(p.bonus)+' Pkt.')+'</div>'+
  '<div class="section"><h3>Statistik</h3>'+p.stats.map((r,i)=>row(names[i]+' · '+r.solved+' gelöst',r.best===null?'–':duration(r.best)+' · '+num(r.high)+' Pkt.')).join('')+'</div>'+
- '<div class="section"><h3>Belohnungen</h3>'+row('Gesammelt',(p.earned??p.points)+' Pkt.')+row('Eingelöst',(p.spent??0)+' Pkt.')+'<small>Mit Guthaben möglich / bisher eingelöst</small>'+p.rewards.map(r=>row(esc(r.name),r.available+' / '+r.used)).join('')+'</div>'+
+ '<div class="section"><h3>Belohnungen</h3>'+row('Gesammelt',(p.earned??p.points)+' Pkt.')+row('Eingelöst',(p.spent??0)+' Pkt.')+'<small>Jetzt möglich / bisher eingelöst</small>'+p.rewards.map(r=>row(esc(r.name),r.available+' / '+r.used)).join('')+'</div>'+
  '<div class="section"><h3>Sicherungen</h3>'+(p.backups.map(b=>'<div class="row"><span>'+stamp(b.at)+' · '+b.reason+'<br><small>'+num(b.points)+' Punkte · '+b.filled+' Felder</small></span><button data-restore="'+b.id+'">Laden</button></div>').join('')||'<p>Noch keine persönliche Sicherung angelegt.</p>')+'</div>'
 }
 function showTurnBonus(rule){
@@ -338,7 +344,47 @@ function editTurnBonus(previous){
  preview()
 }
 $('turnBonus').onclick=()=>editTurnBonus(data.turnBonus)
+function limitsSummary({max,hours,waitMinutes,open}){
+ const pause=waitMinutes%60?waitMinutes+' Min.':waitMinutes/60+' Std.'
+ return [max&&max+' in '+hours+' Std.',waitMinutes&&pause+' Abstand',open&&open+' gleichzeitig offen'].filter(Boolean).join(' · ')||'Keine Begrenzung'
+}
+function editLimits(previous){
+ if(!previous)return
+ const field=(id,label,value,min,max)=>'<label for="'+id+'">'+label+'</label>'+
+  '<input type="number" inputmode="numeric" id="'+id+'" min="'+min+'" max="'+max+'" required value="'+value+'">'
+ ask('Einlöselimits','<p>Pro Spieler zählen alle Sudoku-Belohnungen zusammen. Mit 0 schaltest du die jeweilige Grenze aus.</p>'+
+  field('limitMax','Maximale Einlösungen',previous.max,0,1000)+
+  field('limitHours','Zeitraum in Stunden',previous.hours,1,8760)+
+  field('limitWait','Mindestabstand in Minuten',previous.waitMinutes,0,525600)+
+  '<div class="prizes">'+[0,30,60,360,1440].map((n,i)=>'<button type="button" data-wait="'+n+'">'+['Aus','30 min','1 h','6 h','24 h'][i]+'</button>').join('')+'</div>'+
+  field('limitOpen','Maximal gleichzeitig offen',previous.open,0,1000)+
+  '<p id="limitsPreview" role="status"></p><small>Es zählen jeweils die letzten Stunden, auch über Mitternacht. Erledigte Wünsche zählen weiter, stornierte fallen weg. Die Frist zum Erfüllen bleibt bei 24 Stunden.</small>',
+  'Speichern',async()=>{
+   await request('rewards',{action:'limits',limits:values(),previous})
+   return 'Einlöselimits gespeichert.'
+  })
+ const inputs=[$('limitMax'),$('limitHours'),$('limitWait'),$('limitOpen')]
+ const buttons=document.querySelectorAll('[data-wait]')
+ function values(){
+  const [max,hours,waitMinutes,open]=inputs.map(i=>i.valueAsNumber)
+  return {max,hours,waitMinutes,open}
+ }
+ function preview(){
+  const rule=values()
+  for(const b of buttons)b.setAttribute('aria-pressed',String(rule.waitMinutes===Number(b.dataset.wait)))
+  $('limitsPreview').textContent=inputs.every(i=>i.validity.valid)?limitsSummary(rule):'Bitte ganze Werte innerhalb der Grenzen eintragen.'
+ }
+ for(const b of buttons)b.onclick=()=>{$('limitWait').value=b.dataset.wait;preview()}
+ for(const input of inputs)input.oninput=preview
+ preview()
+}
+$('yearly').onclick=()=>{
+ ask('Jahresrückblick','<div id="rewardYears"></div>','',null)
+ showRewardYears($('rewardYears'),()=>request('rewards',{action:'yearly'}))
+}
+$('rewardLimits').onclick=()=>editLimits(data.limits)
 function showCatalog(){
+ $('limitsSummary').textContent=limitsSummary(data.limits)
  showTurnBonus(data.turnBonus)
  $('catalog').innerHTML=data.catalog.map(r=>'<div class="row"><span><strong>'+esc(r.name)+'</strong><small>Preis · '+num(r.step)+' Punkte</small></span><button data-edit="'+r.id+'">Bearbeiten</button></div>').join('')
 }
@@ -389,6 +435,8 @@ $('list').onclick=e=>{
 }
 function ask(title,content,button,handler){
  $('formBody').innerHTML='<h2>'+title+'</h2>'+content
+ $('accept').hidden=!handler
+ $('cancel').textContent=handler?'Abbrechen':'Schließen'
  $('accept').textContent=button
  $('actionError').textContent=''
  action=handler
@@ -397,7 +445,7 @@ function ask(title,content,button,handler){
 $('cancel').onclick=()=>$('dialog').close()
 $('action').onsubmit=async e=>{
  e.preventDefault()
- if($('accept').disabled)return
+ if(!action||$('accept').disabled)return
  $('accept').disabled=true
  try{
   const text=await action()

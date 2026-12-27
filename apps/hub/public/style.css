@@ -86,11 +86,12 @@ header .admin-link{container-type:normal;display:flex;align-items:center;justify
  #games>a{grid-column:span 2}
  #games>a:nth-last-child(4):nth-child(5n+1){grid-column:2/span 2}
  #games>a:last-child:nth-child(5n+1){grid-column:5/span 2}
+ #games>a:nth-last-child(2):nth-child(5n+1){grid-column:4/span 2}
 }
 
 @media(min-width:1390px){
- #games:has(>a:nth-child(11):last-child){grid-template-columns:repeat(12,minmax(0,1fr));gap:16px}
- #games>a:last-child:nth-child(11){grid-column:span 2}
+ #games:has(>a:nth-child(11)){grid-template-columns:repeat(12,minmax(0,1fr));gap:16px}
+ #games>a:nth-last-child(2):nth-child(11),#games>a:last-child:nth-child(11){grid-column:span 2}
  #games>a:nth-child(7):nth-last-child(5){grid-column:2/span 2}
  #games .genre{width:100%}
  #games .genre:before{content:none}

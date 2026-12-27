@@ -11,7 +11,7 @@ compose() {
 prepare() {
   ./setup.sh
   mkdir -p .secrets
-  for game in zentrale knueppel blocksport ponygotchi alien quadro flotte bruno paare hirn; do
+  for game in zentrale knueppel blocksport ponygotchi alien quadro flotte bruno paare muehle; do
     file=".secrets/$game"
     if [ ! -e "$file" ]; then
       (set -C; openssl rand -hex 24 > "$file")

@@ -59,6 +59,27 @@ Schalte den **Drehmodus** unter **Neues Spiel** oder in den **Einstellungen** ei
 
 Öffne das Geschenk oben im Spiel. Alle Belohnungen werden aus demselben Sudoku-Guthaben bezahlt. Vor dem Bestätigen siehst du den Preis und dein Restguthaben. Hast du im Beispielkatalog 4.000 Punkte und löst einen Kaffee für 2.000 Punkte ein, bleiben 2.000 Punkte. Das reicht für einen weiteren Kaffee. Für den Filmabend fehlen wieder 2.000 Punkte.
 
-Die letzte offene Einlösung kannst du rückgängig machen. Du erhältst genau den abgebuchten Betrag zurück. Sobald der Admin die Belohnung als erledigt markiert hat, bleibt die Abbuchung bestehen. Die Statistik zeigt Guthaben, gesammelte und eingelöste Punkte getrennt. Für die Rangliste und die Futterpunkte zählt weiterhin die gesammelte Gesamtpunktzahl.
+Die letzte offene Einlösung kannst du rückgängig machen, bis der Admin sie als erfüllt meldet. Beim Stornieren erhältst du genau den abgebuchten Betrag zurück. Die Statistik zeigt Guthaben, gesammelte und eingelöste Punkte getrennt. Für die Rangliste und die Futterpunkte zählt weiterhin die gesammelte Gesamtpunktzahl.
 
-Die App dokumentiert eure Vereinbarungen. Sie tätigt keine Käufe und verschickt keine Gutscheine. Eigene Belohnungen verwaltest du im [Dashboard](betrieb.md#adminbereich).
+**Erhalt bestätigen.** Ein Ausrufezeichen am Geschenk zeigt, dass eine Antwort aussteht. Öffne das Geschenk im selben Sudoku-Profil, mit dem du die Belohnung eingelöst hast. Wähle **Ja, erhalten**, um die Einlösung abzuschließen, oder **Noch nicht**, damit der Admin sie wieder auf seiner Aufgabenliste sieht. Beide Antworten lassen dein Guthaben unverändert. Du kannst auch beim nächsten Besuch antworten.
+
+Sind Einlöselimits aktiv, siehst du beim Geschenk die Regeln für dein Profil und die verbleibende Wartezeit. Alle Prämien teilen sich dein Kontingent. Erledigte Wünsche zählen weiterhin für den Mindestabstand und die Anzahl im Zeitraum. Ein Storno nimmt die Einlösung vollständig aus der Rechnung. Für andere Profile ändert sich nichts.
+
+Bei aktiven Limits zählt der Zeitpunkt, zu dem der Server die Einlösung bestätigt. Bei einem Verbindungsabbruch prüft er nach dem Verbinden erneut. Für abgelehnte Wünsche behältst du deine Punkte.
+
+Die App dokumentiert eure Vereinbarungen. Sie tätigt keine Käufe und verschickt keine Gutscheine. Eigene Belohnungen verwaltest du in der [Game-Zentrale](sammlung.md#verwaltung-und-datenschutz) oder in der [Sudoku-Einzelinstallation](betrieb.md#adminbereich).
+
+### Jahresrückblick
+
+Tippe auf **Statistik → Jahresrückblick · Belohnungen** oder öffne den Rückblick beim Geschenk. Du kannst das laufende Jahr und frühere Jahre mit Einlösungen auswählen. Die Monatswerte unter dem Diagramm zeigen die genauen Zahlen. Das Spiel zeigt nur dein eigenes Profil.
+
+Für das Kalenderjahr zählt der Zeitpunkt der Einlösung in deutscher Zeit. Ein im Dezember eingelöster Wunsch bleibt auch nach einer Bestätigung im Januar dem Dezember zugeordnet. Die Statistik verwendet die damals abgebuchten Punkte. Ältere Einträge ohne Preis werden kenntlich gemacht. Einlösungen ohne Datum und Stornos fehlen in der Auswertung.
+
+Für die durchschnittliche Erfüllungszeit und die 24-Stunden-Frist zählen nur erledigte Wünsche. Maßgeblich ist die Zeit bis zur Erfüllungsmeldung des Admins. Bei früheren Einträgen ohne getrennte Bestätigung zählt der gespeicherte Erledigungszeitpunkt.
+
+<p align="center">
+  <img src="screenshots/bestaetigung.png" width="38%" alt="Im Geschenk den Filmabend bestätigen oder Noch nicht auswählen">
+  <img src="screenshots/jahresrueckblick.png" width="38%" alt="Jahresrückblick mit 16 Einlösungen, Monatsdiagramm und Erfüllungszeiten">
+</p>
+
+Im Beispiel wartet der Filmabend noch auf die Bestätigung. Er zählt bereits zu den 16 Einlösungen und zu den ausgegebenen Punkten. Erst nach **Ja, erhalten** fließt er auch in die durchschnittliche Erfüllungszeit ein.

@@ -1,0 +1,43 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 400">
+ <defs>
+  <linearGradient id="sky" x2="0" y2="1"><stop stop-color="#7ddcd0"/><stop offset=".68" stop-color="#fff3ac"/><stop offset="1" stop-color="#ffe4ae"/></linearGradient>
+  <linearGradient id="cake" x2=".8" y2="1"><stop stop-color="#fff9cd"/><stop offset="1" stop-color="#f6ad5c"/></linearGradient>
+  <linearGradient id="grass" x2=".3" y2="1"><stop stop-color="#93cd71"/><stop offset="1" stop-color="#17896c"/></linearGradient>
+  <g id="blade" stroke="#72373a" stroke-linecap="round" stroke-linejoin="round"><path d="M0 0V-116" stroke-width="10"/><path d="M0-31V-120L-29-119L-24-52Z" fill="#fffde0" stroke-width="5"/><path d="M-25-91H-3M-23-70H-3" stroke="#eda85a" stroke-width="5"/></g>
+  <g id="cloud" fill="#fffce1"><ellipse rx="70" ry="15"/><circle cx="-24" cy="-13" r="20"/><circle cx="9" cy="-19" r="33"/><circle cx="34" cy="-10" r="22"/></g>
+  <g id="tree"><path d="M0 0v-70" stroke="#633947" stroke-width="11"/><path d="M-25-42Q-36-24-7-21L21-24Q38-27 21-63L7-112Q-5-136-16-95Z" fill="#218971"/><path d="M-5-26Q38-23 21-63L7-112Q-5-73-5-26" fill="#096a61"/></g>
+  <g id="berry" stroke="#932e41" stroke-width="6"><circle cy="6" r="42" fill="#932e41"/><circle r="42" fill="#ed5068"/><circle r="32" fill="#fc7c80" stroke="#ffb5a3" stroke-width="3"/><path d="M0-21 17 0 0 21 -17 0Z" fill="#fff8d8" stroke="none"/></g>
+  <g id="fir" stroke="#12594e" stroke-width="6"><circle cy="6" r="42" fill="#12594e"/><circle r="42" fill="#138c7b"/><circle r="32" fill="#2bb7a0" stroke="#8becc6" stroke-width="3"/><path d="M0 -22 6 -7 21 -4 10 6 13 20 0 13 -13 20 -10 6 -21 -4 -6 -7Z" fill="#fff9d2" stroke="none"/></g>
+  <path id="star" d="M0-20Q2-2 17 0Q2 3 0 20Q-2 2-17 0Q-3-2 0-20" fill="#fffde0"/>
+ </defs>
+ <rect width="800" height="400" fill="url(#sky)"/>
+ <circle cx="172" cy="116" r="91" fill="#fff6ad"/>
+ <use href="#cloud" transform="translate(35 100) scale(1.2)"/><use href="#cloud" x="353" y="83"/><use href="#cloud" x="778" y="101"/>
+ <path d="M0 237Q161 120 381 227Q638 124 800 188V400H0" fill="#afda75"/>
+ <path d="M0 192Q190 250 446 215Q673 199 800 245V400H0" fill="#7abd66"/>
+ <use href="#tree" x="34" y="278"/><use href="#tree" transform="translate(93 250) scale(.67)"/>
+ <use href="#tree" x="735" y="251"/><use href="#tree" transform="translate(778 254) scale(.63)"/>
+ <path d="M0 291Q171 186 367 267Q647 203 800 273V400H0" fill="url(#grass)"/>
+ <g transform="translate(571 139)">
+  <ellipse cx="9" cy="179" rx="151" ry="28" fill="#19674f" opacity=".44"/>
+  <g stroke="#713e37" stroke-width="8" stroke-linejoin="round">
+   <path d="M-65-5H65L103 161Q9 188-103 161Z" fill="#fff3be"/>
+   <path d="M50 0L67 153 94 149 61-1Z" fill="#f3bb76" stroke="none"/>
+   <path d="M-88 4Q-64-73 0-83Q68-72 88 4Q0 24-88 4Z" fill="#fa6657"/>
+   <path d="M-102 146Q0 170 101 146L104 166Q0 193-105 166Z" fill="#ce5a44"/>
+  </g>
+  <g fill="#4a2d37"><ellipse cx="-39" cy="86" rx="9" ry="14"/><ellipse cx="39" cy="86" rx="9" ry="14"/><path d="M-17 104Q0 110 17 104Q1 142-17 104"/></g>
+  <g fill="#ff9484"><ellipse cx="-60" cy="105" rx="13" ry="7"/><ellipse cx="60" cy="105" rx="13" ry="7"/></g>
+  <g transform="rotate(32)"><use href="#blade"/><use href="#blade" transform="rotate(90)"/><use href="#blade" transform="rotate(180)"/><use href="#blade" transform="rotate(270)"/></g>
+  <circle r="20" fill="#ffca55" stroke="#73383e" stroke-width="7"/>
+ </g>
+ <g transform="translate(251 227) rotate(-10)" stroke="#92542e" stroke-width="8" stroke-linejoin="round">
+  <rect x="-140" y="-127" width="280" height="275" rx="35" fill="#b6723e"/>
+  <rect x="-140" y="-140" width="280" height="270" rx="34" fill="url(#cake)"/>
+  <path d="M-106-105H106V98H-106ZM-73-71H73V65H-73ZM-36-37H36V31H-36ZM-106 0H-36M106 0H36M0-105V-37M0 98V31" fill="none"/>
+  <use href="#fir" x="-106" y="-105"/><use href="#fir" y="-105"/><use href="#fir" x="106" y="-105"/>
+  <use href="#berry" x="-73"/><use href="#berry" x="73" y="65"/>
+ </g>
+ <use href="#berry" transform="translate(457 317) rotate(14) scale(1.38)"/><use href="#fir" transform="translate(697 307) rotate(14) scale(1.18)"/>
+ <use href="#star" x="392" y="47"/><use href="#star" x="449" y="197"/><use href="#star" x="101" y="190"/><use href="#star" x="76" y="311"/><use href="#star" x="759" y="340"/>
+</svg>

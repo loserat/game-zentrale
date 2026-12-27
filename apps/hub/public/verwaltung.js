@@ -3,9 +3,9 @@ const $=id=>document.getElementById(id)
 const esc=x=>String(x??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
 const stamp=t=>t?new Date(t).toLocaleString('de-DE',{dateStyle:'short',timeStyle:'short'}):'–'
 const clock=t=>Math.floor(t/60)+':'+String(t%60).padStart(2,'0')
-const gameNames={sudoku:'Sudoku Twist',knueppel:'Knüppel',blocksport:'Blocksport',ponygotchi:'Ponygotchi',kotzi:'KotZi',alien:'Alien ärgert sich',quadro:'quadro4quatschi',flotte:'Flottenfunk',bruno:'Bruno',paare:'Paaradies',hirn:'Hirnschmalz'}
+const gameNames={sudoku:'Sudoku Twist',knueppel:'Knüppel',blocksport:'Blocksport',ponygotchi:'Ponygotchi',kotzi:'KotZi',alien:'Alien ärgert sich',quadro:'quadro4quatschi',flotte:'Flottenfunk',bruno:'Bruno',paare:'Paaradies',muehle:'MühlenMischmasch'}
 const moveCount=n=>n+(n===1?' Zug':' Züge')
-const multiplayer=game=>['knueppel','alien','quadro','flotte','bruno','paare','hirn'].includes(game)
+const multiplayer=game=>['knueppel','alien','quadro','flotte','bruno','paare','muehle'].includes(game)
 const petGame=game=>['kotzi','ponygotchi'].includes(game)
 const coats={tiger:'Tiger',silver:'Silber',tux:'Smoky',honig:'Honig',rose:'Rosa',nacht:'Flieder'}
 const states={awake:'Wach',sleeping:'Schläft',playing:'Im Spiel',paused:'Pause',done:'Beendet',offline:'Offline',recent:'Gespeichert',waiting:'Wartet'}
@@ -58,19 +58,23 @@ function showClaims(result){
  const expanded=box.querySelector('details[open]')
  const label=c=>'<strong>'+esc(c.reward)+'</strong> für '+esc(c.player)+(c.cost?' · '+esc(c.cost)+' Pkt.':'')
  box.innerHTML='<h2>Belohnungen · '+(pending.length?pending.length+' offen':'Keine offen')+'</h2>'+
-  pending.map(c=>'<div class="claim"><div>'+label(c)+'<small>Eingelöst am '+stamp(c.at)+' · Fällig bis '+stamp(c.due)+'</small></div>'+
-  '<b data-due="'+c.due+'"></b><button data-complete="'+esc(c.id)+'">Erledigt</button></div>').join('')+
+  pending.map(c=>'<div class="claim"><div>'+label(c)+'<small>Eingelöst am '+stamp(c.at)+' · Fällig bis '+stamp(c.due)+'</small>'+
+   (c.reportedAt?'<small>Als erfüllt gemeldet am '+stamp(c.reportedAt)+'</small><strong>Wartet auf Bestätigung von '+esc(c.player)+'</strong></div>':
+    (c.declinedAt?'<strong>Noch nicht erhalten · '+stamp(c.declinedAt)+'</strong>':'')+'</div>'+
+    '<b data-due="'+c.due+'"></b><button data-complete="'+esc(c.id)+'">Als erfüllt melden</button>')+'</div>').join('')+
   (finished.length?'<details'+(expanded?' open':'')+'><summary>Zuletzt erledigt</summary>'+
-   finished.map(c=>'<div class="claim"><div>'+label(c)+'<small>Erledigt am '+stamp(c.doneAt)+(c.doneAt>c.due?' · Nach Ablauf der Frist':' · Frist eingehalten')+'</small></div></div>').join('')+'</details>':'')
+   finished.map(c=>'<div class="claim"><div>'+label(c)+'<small>'+
+    (c.reportedAt?'Als erfüllt gemeldet am '+stamp(c.reportedAt)+' · Bestätigt am ':'Erledigt am ')+stamp(c.doneAt)+
+    ((c.reportedAt||c.doneAt)>c.due?' · Nach Ablauf der Frist':' · Frist eingehalten')+'</small></div></div>').join('')+'</details>':'')
  tickClaims()
 }
 $('claims').onclick=e=>{
  const id=e.target.closest('button')?.dataset.complete
- const c=claims.find(entry=>entry.id===id&&!entry.doneAt)
+ const c=claims.find(entry=>entry.id===id&&!entry.doneAt&&!entry.reportedAt)
  if(!c)return
- ask('Belohnung erledigt?', '<p>Hast du <strong>'+esc(c.reward)+'</strong> für '+esc(c.player)+' vom '+stamp(c.at)+' erfüllt?</p>', 'Als erledigt bestätigen',async()=>{
-  await request('sudoku/players/'+c.playerId+'/complete',{id:c.id})
-  return 'Belohnung als erledigt gespeichert.'
+ ask('Belohnung erfüllt?', '<p>Hast du <strong>'+esc(c.reward)+'</strong> für '+esc(c.player)+' vom '+stamp(c.at)+' erfüllt?</p><p>Die Einlösung bleibt offen, bis '+esc(c.player)+' den Erhalt in Sudoku bestätigt.</p>', 'Bestätigung anfragen',async()=>{
+  await request('sudoku/players/'+c.playerId+'/complete',{id:c.id,report:c.report??0})
+  return 'Bestätigung angefragt.'
  })
 }
 setInterval(tickClaims,1000)
@@ -233,10 +237,18 @@ function profile(p){
     '<div class="actions"><button data-act="bonus">+ Bonus</button><button data-act="backup">Jetzt sichern</button></div>'+
     row('Drehbonus im Rätsel',(p.spinBonus||0)+' Pkt.')+row('Adminbonus gesamt',p.bonus)+row('Tipps / Fehler',p.hints+' / '+(p.errors??'–'))+
     '<h3>Statistik</h3>'+p.stats.map((r,i)=>row(levels[i]+' · '+r.solved+' gelöst',r.best===null?'–':clock(r.best)+' · '+r.high+' Pkt.')).join('')+
-    '<h3>Belohnungen</h3>'+row('Gesammelt',(p.earned??p.points)+' Pkt.')+row('Eingelöst',(p.spent??0)+' Pkt.')+'<small>Mit Guthaben möglich / bisher eingelöst</small>'+p.rewards.map(r=>row(r.name,r.available+' / '+r.used)).join('')+
+    '<h3>Belohnungen</h3>'+row('Gesammelt',(p.earned??p.points)+' Pkt.')+row('Eingelöst',(p.spent??0)+' Pkt.')+'<small>Jetzt möglich / bisher eingelöst</small>'+p.rewards.map(r=>row(r.name,r.available+' / '+r.used)).join('')+
     '<h3>Sicherungen</h3>'+(p.backups.map(b=>'<div class="row"><span>'+stamp(b.at)+' · '+esc(b.reason)+'<small>'+esc(b.points)+' Punkte</small></span><button data-restore="'+esc(b.id)+'">Laden</button></div>').join('')||'<p>Keine Sicherungen vorhanden.</p>')
 }
 function miniBoard(g){
+  if(g.kind==='muehle'){
+    const dots=g.board.map((v,i)=>{
+      const r=120-40*Math.floor(i/8)
+      const x=150+r*[-1,0,1,1,1,0,-1,-1][i%8],y=150+r*[-1,-1,-1,0,1,1,1,0][i%8]
+      return '<circle cx="'+x+'" cy="'+y+'" r="'+(v?14:5)+'" fill="'+['#855332','#077665','#ba3755'][v]+'" stroke="'+(g.last?.index===i?'white':'none')+'" stroke-width="4"/>'
+    })
+    return '<svg class="miniOrbit" aria-label="Mühlebrett" viewBox="0 0 300 300"><rect width="300" height="300" rx="20" fill="#ffdfa1"/><path d="M30 30H270V270H30ZM70 70H230V230H70ZM110 110H190V190H110ZM30 150H110M190 150H270M150 30V110M150 190V270" fill="none" stroke="#855332" stroke-width="3"/>'+dots.join('')+'</svg>'
+  }
   if(g.kind==='flotte'){
     const maps=g.shots.map((shots,i)=>{
       const sunk=shots.flatMap(s=>s.sunk||[])
@@ -250,6 +262,31 @@ function miniBoard(g){
   }
   if(g.kind==='quadro'){
     return '<div class="miniReef" aria-label="Riff">'+g.board.map((v,i)=>'<i class="q'+v+(g.win.includes(i)?' highlight':'')+'"></i>').join('')+'</div>'
+  }
+  if(g.rules){
+    const {length:n,map,count}=g.rules,teams=['#73ffde','#ffab73']
+    const pos=new Map()
+    g.pieces.forEach((fleet,seat)=>fleet.forEach((step,i)=>{
+      if(step>=0&&step<n)pos.set((step+seat*n/2)%n,{seat,i})
+    }))
+    let svg='<svg class="miniOrbit" viewBox="0 0 300 300" text-anchor="middle" font-weight="700"><rect width="300" height="300" rx="26" fill="#211840"/>'
+    for(let i=0;i<n;i++){
+      const a=i*2*Math.PI/n,p=pos.get(i)
+      const r=map==='sol'?119+12*Math.cos(6*a):map==='nova'?125+13*(1-Math.cos(4*a)):127
+      const x=150-Math.sin(a)*r,y=150+Math.cos(a)*r
+      const c=p?teams[p.seat]:i===0||i===n/2?teams[i===0?0:1]:'#655da5'
+      svg+='<circle cx="'+x+'" cy="'+y+'" r="'+(n===40?7:10)+'" fill="'+c+'"/><text x="'+x+'" y="'+(y+4)+'" font-size="12" fill="#171438">'+(p?p.i+1:i===0?'←':i===n/2?'→':'')+'</text>'
+    }
+    for(const seat of [0,1]){
+      const fleet=g.pieces[seat]
+      for(let j=0;j<count;j++){
+        const i=fleet.indexOf(n+j),y=150+(seat?-1:1)*(105-j*19)
+        svg+='<circle cx="150" cy="'+y+'" r="8" fill="'+(i<0?'none':teams[seat])+'" stroke="'+teams[seat]+'"/><text x="150" y="'+(y+4)+'" fill="'+(i<0?teams[seat]:'#171438')+'" font-size="11">'+(i<0?'·':i+1)+'</text>'
+      }
+      svg+='<text x="'+(seat?216:84)+'" y="155" fill="'+teams[seat]+'" font-size="12">Basis · '+fleet.filter(v=>v<0).length+'</text>'
+    }
+    const card={luna:'Mondring',nova:'Novabucht',sol:'Sonnenwind'}[map]
+    return svg+'</svg>'+row(card,n+' Felder')+row('Wurf',g.die||g.last?.die||'–')
   }
   const pos=new Map()
   g.pieces.forEach((fleet,seat)=>fleet.forEach((step,i)=>{
@@ -268,11 +305,13 @@ function duelTable(t,d){
   const g=d.game,alien=g.kind==='alien'
   const result=r=>r.winner===null?'Unentschieden':g.players[r.winner].name+' gewinnt'
   const sea=g.kind==='flotte'
-  const event=e=>sea?'ABCDEFGH'[e.index%8]+(1+(e.index>>3))+' · '+(e.sunk?'Versenkt':e.hit?'Treffer':'Wasser'):alien?'Alien '+(e.index+1)+' · Wurf '+e.die+(e.hit>=0?' · Gefangen':e.to===24?' · Im Ziel':e.jump?' · Sternsprung':''):'Spalte '+(e.index+1)
-  const teams=sea?['Türkis','Koralle']:alien?['Türkis','Orange']:['Rosa','Gelb']
+  const mill=g.kind==='muehle'
+  const point=i=>['A7','D7','G7','G4','G1','D1','A1','A4','B6','D6','F6','F4','F2','D2','B2','B4','C5','D5','E5','E4','E3','D3','C3','C4'][i]
+  const event=e=>mill?(e.type==='move'?point(e.from)+' → ':e.type==='take'?'Entfernt · ':'Gesetzt · ')+point(e.index):sea?'ABCDEFGH'[e.index%8]+(1+(e.index>>3))+' · '+(e.sunk?'Versenkt':e.hit?'Treffer':'Wasser'):alien?'Alien '+(e.index+1)+' · Wurf '+e.die+(e.hit>=0?' · Gefangen':e.to>=(g.rules?.length??24)?' · Im Ziel':e.jump?' · Sternsprung':''):'Spalte '+(e.index+1)
+  const teams=mill?['Grün','Rot']:sea?['Türkis','Koralle']:alien?['Türkis','Orange']:['Rosa','Gelb']
   return '<h2>Tisch '+esc(t.code)+'</h2><small>'+esc(states[t.state])+' · '+stamp(t.updated)+'</small>'+
-   t.players.map((p,i)=>row(teams[i]+' · '+p.name+(p.bot?'':p.online?' · Online':' · Offline'),sea?g.deployed.every(Boolean)?p.total+' / 4 versenkt':g.deployed[i]?'Bereit':'Aufstellung':p.total+(alien?' / 3 im Ziel':p.total===1?' Stein':' Steine'))).join('')+
-   '<h3>'+esc(g.done?result(g):t.state==='waiting'?'Wartet auf zweiten Platz':sea&&!g.deployed.every(Boolean)?'Flotten aufstellen':g.players[g.turn].name+' ist dran')+'</h3>'+miniBoard(g)+
+   t.players.map((p,i)=>row(teams[i]+' · '+p.name+(p.bot?'':p.online?' · Online':' · Offline'),mill?p.total+' auf dem Brett · '+g.stock[i]+' im Vorrat':sea?g.deployed.every(Boolean)?p.total+' / 4 versenkt':g.deployed[i]?'Bereit':'Aufstellung':p.total+(alien?' / '+g.pieces[i].length+' im Ziel':p.total===1?' Stein':' Steine'))).join('')+
+   '<h3>'+esc(g.done?result(g):t.state==='waiting'?'Wartet auf zweiten Platz':sea&&!g.deployed.every(Boolean)?'Flotten aufstellen':g.players[g.turn].name+(mill&&g.take?' entfernt einen Stein':' ist dran'))+'</h3>'+miniBoard(g)+
    '<details><summary>Letzte Züge</summary>'+(d.events.map(e=>row(stamp(e.at)+' · '+g.players[e.seat].name,event(e))).join('')||'<p>Noch keine Züge.</p>')+'</details>'+
    '<h3>Frühere Ergebnisse</h3>'+(d.results.map(r=>row(stamp(r.at),result(r))).join('')||'<p>Noch keine früheren Ergebnisse.</p>')
 }
@@ -294,14 +333,6 @@ function brunoTable(t,d){
    '<h3>Frühere Ergebnisse</h3>'+(d.results.map(r=>row(stamp(r.at),result(r))).join('')||'<p>Noch keine früheren Ergebnisse.</p>')
 }
 function table(t,d){
-  if(tab==='hirn'){
-    const g=d.game
-    const modes={free:'Training',daily:'Tagesmix',marathon:'Marathon',team:'Team',five:'Best of 5',bot:'Gegen Pip',duel:'Duell'}
-    return '<h2>Hirnschmalz · '+esc(t.code)+'</h2>'+row('Modus',modes[g.rules.mode])+row('Status',states[t.state])+
-      row('Aufgaben',g.moves+' / '+g.rules.length)+row('Zeitlimit',g.rules.limit?g.rules.limit+' s':'Ohne')+
-      t.players.map((p,i)=>row(p.name+(p.online?' · Online':''),p.total+' Pkt. · '+g.correct[i]+' richtig')).join('')+
-      row('Letzte Änderung',stamp(t.updated))+row('Frühere Runden',d.results.length)
-  }
   if(tab==='paare'){
     const g=d.game,r=g.rules,found=g.scores[0]+g.scores[1]
     const state=g.done?g.winner===null?'Unentschieden':g.solo?'Geschafft':g.players[g.winner].name+' gewinnt':
@@ -315,7 +346,7 @@ function table(t,d){
       '<h3>Frühere Runden</h3>'+(d.results.map(r=>row(stamp(r.at),r.moves+' Versuche')).join('')||'<p>Noch keine abgeschlossene Runde.</p>')
   }
   if(tab==='bruno')return brunoTable(t,d)
-  if(tab==='alien'||tab==='quadro'||tab==='flotte')return duelTable(t,d)
+  if(tab==='muehle'||tab==='alien'||tab==='quadro'||tab==='flotte')return duelTable(t,d)
   const players=t.players
   const cells=(label,fn)=>'<tr><td>'+esc(label)+'</td>'+players.map((p,i)=>'<td>'+esc(fn(p,i))+'</td>').join('')+'</tr>'
   const held=i=>d.held[i]&&d.rolls<3&&t.state==='playing'
@@ -331,13 +362,11 @@ function table(t,d){
     '<h3>Frühere Ergebnisse</h3>'+(d.results.map(r=>row(stamp(r.at),r.scores.join(' : '))).join('')||'<p>Noch keine früheren Ergebnisse.</p>')
 }
 const rateLabels={
- daily:'Tagesmix zusätzlich',record:'Neuer Rekord (Schnitt)',week:'Jede 7. Tagesrunde in Folge',month:'Jede 30. Tagesrunde in Folge',cap:'Tageslimit in FP',
  unit:'Je so viele Spielpunkte',points:'FP dafür',round:'FP pro Abschluss zusätzlich',
  win:'FP für einen Sieg',loss:'FP für eine Niederlage',draw:'FP bei Gleichstand',pair:'FP je Paar im Solo',
  first:'FP pro Tag ab Tag 1',third:'FP pro Tag ab Tag 3',seventh:'FP pro Tag ab Tag 7',bonus:'Zusätzliche FP'
 }
 function rateSummary(game,r){
- if(game==='hirn')return r.round+' FP pro Runde · Sieg +'+r.win+' FP · Tagesmix +'+r.daily+' FP · maximal '+r.cap+' FP/Tag'
  if(petGame(game))return 'Pro Pflegetag '+r.first+' FP · ab Tag 3 '+r.third+' FP · ab Tag 7 '+r.seventh+' FP'
  const extra=r.round?' · Abschluss +'+r.round+' FP':''
  if(r.unit)return r.points+' FP je '+r.unit+' Spielpunkte'+extra
@@ -375,7 +404,7 @@ function editRates(game){
   }
   const base=pet?(r.every>=7?r.seventh:r.every>=3?r.third:r.first):r.round+(r.unit?r.points:r.win)
   const example=pet?'Pflegetag '+r.every:r.every+'. Partie '+(r.unit?'mit '+r.unit+' Spielpunkten':'mit Sieg')
-  $('ratePreview').textContent=example+' · '+base+' FP + '+r.bonus+' FP Bonus = '+Math.min(base+r.bonus,r.cap??Infinity)+' FP'+(game==='hirn'?' (bei freiem Tageslimit)':'')
+  $('ratePreview').textContent=example+' · '+base+' FP + '+r.bonus+' FP Bonus = '+(base+r.bonus)+' FP'
  }
  $('rateForm').oninput=preview
  $('rateDefault').onclick=()=>{
@@ -550,10 +579,50 @@ function editTurnBonus(previous){
  points.oninput=limit.oninput=preview
  preview()
 }
+function limitsSummary({max,hours,waitMinutes,open}){
+ const pause=waitMinutes%60?waitMinutes+' Min.':waitMinutes/60+' Std.'
+ return [max&&max+' in '+hours+' Std.',waitMinutes&&pause+' Abstand',open&&open+' gleichzeitig offen'].filter(Boolean).join(' · ')||'Keine Begrenzung'
+}
+function editLimits(previous){
+ if(!previous)return
+ const field=(id,label,value,min,max)=>'<label for="'+id+'">'+label+'</label>'+
+  '<input type="number" inputmode="numeric" id="'+id+'" min="'+min+'" max="'+max+'" required value="'+value+'">'
+ ask('Einlöselimits','<p>Pro Spieler zählen alle Sudoku-Belohnungen zusammen. Mit 0 schaltest du die jeweilige Grenze aus.</p>'+
+  field('limitMax','Maximale Einlösungen',previous.max,0,1000)+
+  field('limitHours','Zeitraum in Stunden',previous.hours,1,8760)+
+  field('limitWait','Mindestabstand in Minuten',previous.waitMinutes,0,525600)+
+  '<div class="prizes">'+[0,30,60,360,1440].map((n,i)=>'<button type="button" data-wait="'+n+'">'+['Aus','30 min','1 h','6 h','24 h'][i]+'</button>').join('')+'</div>'+
+  field('limitOpen','Maximal gleichzeitig offen',previous.open,0,1000)+
+  '<p id="limitsPreview" role="status"></p><small>Es zählen jeweils die letzten Stunden, auch über Mitternacht. Erledigte Wünsche zählen weiter, stornierte fallen weg. Die Frist zum Erfüllen bleibt bei 24 Stunden.</small>',
+  'Speichern',async()=>{
+   await request('sudoku/rewards',{action:'limits',limits:values(),previous})
+   return 'Einlöselimits gespeichert.'
+  })
+ const inputs=[$('limitMax'),$('limitHours'),$('limitWait'),$('limitOpen')]
+ const buttons=document.querySelectorAll('[data-wait]')
+ function values(){
+  const [max,hours,waitMinutes,open]=inputs.map(i=>i.valueAsNumber)
+  return {max,hours,waitMinutes,open}
+ }
+ function preview(){
+  const rule=values()
+  for(const b of buttons)b.setAttribute('aria-pressed',String(rule.waitMinutes===Number(b.dataset.wait)))
+  $('limitsPreview').textContent=inputs.every(i=>i.validity.valid)?limitsSummary(rule):'Bitte ganze Werte innerhalb der Grenzen eintragen.'
+ }
+ for(const b of buttons)b.onclick=()=>{$('limitWait').value=b.dataset.wait;preview()}
+ for(const input of inputs)input.oninput=preview
+ preview()
+}
 function catalog(){
-  ask('Belohnungen',data.sudoku.catalog.map((r,i)=>'<div class="row"><span>'+esc(r.name)+'<small>Preis · '+esc(r.step)+' Punkte</small></span><button type="button" data-edit="'+i+'">Bearbeiten</button></div>').join('')+'<button type="button" class="primary" data-edit="new">Neue Belohnung</button>')
+  ask('Belohnungen','<button type="button" id="rewardLimits">Einlöselimits</button> <button type="button" id="yearly">Jahresrückblick</button><p>'+limitsSummary(data.sudoku.limits)+'</p>'+
+   data.sudoku.catalog.map((r,i)=>'<div class="row"><span>'+esc(r.name)+'<small>Preis · '+esc(r.step)+' Punkte</small></span><button type="button" data-edit="'+i+'">Bearbeiten</button></div>').join('')+'<button type="button" class="primary" data-edit="new">Neue Belohnung</button>')
 }
 $('fields').onclick=e=>{
+  if(e.target.id==='yearly'){
+    ask('Jahresrückblick','<div id="rewardYears"></div>')
+    return showRewardYears($('rewardYears'),()=>request('sudoku/rewards',{action:'yearly'}))
+  }
+  if(e.target.id==='rewardLimits')return editLimits(data.sudoku.limits)
   const index=e.target.dataset.edit
   if(index===undefined)return
   const reward=data.sudoku.catalog[index]
@@ -586,7 +655,7 @@ async function checkClaims(){
 setInterval(checkClaims,5000)
 function poll(){
   refresh()
-  setTimeout(poll,['sudoku','blocksport','ponygotchi','kotzi','alien','quadro','flotte','bruno','paare','hirn'].includes(tab)?2000:5000)
+  setTimeout(poll,['sudoku','blocksport','ponygotchi','kotzi','alien','quadro','flotte','bruno','paare','muehle'].includes(tab)?2000:5000)
 }
 setTimeout(poll,2000)
 if(token)switchTab('home')

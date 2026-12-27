@@ -1,0 +1,51 @@
+#lobby .cover{max-height:clamp(84px,17svh,154px);object-fit:cover}
+#enter{padding:14px 18px}
+#enter label{margin:10px 0 4px}
+#enter #subtitle{font-size:14px;margin:6px auto}
+#flightPlan h3{margin:12px 0 6px;font-size:14px}
+#flightPlan>div,.fleetKeys,.launch{display:flex;gap:6px;width:100%}
+#flightPlan button,.pilotKey{flex:1;flex-direction:column;border:2px solid transparent;background:#373160;border-radius:15px;min-height:44px;font-weight:760;gap:2px}
+#flightPlan button[aria-pressed=true]{border-color:var(--a);background:#254658;color:var(--a)}
+#flightPlan button[data-map]{font-size:clamp(11px,3.2vw,14px);padding:4px 0}
+#flightPlan button small{font-size:11px;color:inherit;font-weight:500}
+#flightPlan svg{width:100%;height:clamp(40px,6svh,62px);stroke:none}
+#enter #bot{margin-top:11px}
+#arena.race #controls{flex-direction:column;max-width:510px;margin:auto;gap:9px}
+.race #field{margin:6px auto 10px;width:min(100%,max(238px,100svh - 428px),512px)}
+.flightMap{display:block;width:100%;text-anchor:middle;font-weight:850;filter:drop-shadow(0 6px 12px #10092c66)}
+.flightMap .pilot{cursor:pointer}
+.flightMap .pilot circle:first-child{animation:pilotGlow 1.45s ease-in-out infinite}
+@keyframes pilotGlow{50%{stroke-width:8;stroke:white}}
+.launch{align-items:center;justify-content:center;gap:12px}
+.launch .cube{display:grid;place-items:center;flex:none;width:44px;height:44px;color:#ffdd75;font-size:34px;background:#30275e;border-radius:12px}
+.launch svg{display:block;width:100%;filter:drop-shadow(0 3px 0 #b8aae2);animation:pop .25s ease-out}
+.launch #roll,.launch b{min-height:46px;font-size:17px;font-weight:800;border-radius:15px;padding:8px 10px;width:min(66%,240px);text-align:center;display:grid;place-items:center;overflow-wrap:anywhere}
+.launch b{color:var(--ink);background:var(--paper)}
+.pilotKey{color:var(--solid);background:var(--primary);padding:5px 0;box-shadow:0 3px var(--shade);gap:0;max-width:155px}
+.pilotKey:disabled{background:var(--paper);color:var(--muted);box-shadow:none}
+.pilotKey span{display:flex;align-items:center;gap:2px}
+.pilotKey img{width:23px}
+.pilotKey small{font-size:clamp(10px,2.9vw,13px);color:inherit;white-space:nowrap}
+.fleetKeys{justify-content:center}
+.race #note small{margin-top:4px}
+@media(max-height:790px){
+ body{padding-top:max(8px,env(safe-area-inset-top))}
+ header{margin-bottom:5px}
+ #room>.top{min-height:34px;margin-bottom:5px}
+ #enter{padding:12px 14px}
+ #enter:has(#flightPlan:not([hidden])) #subtitle{display:none}
+ #enter #codeBox:not([hidden])~#start{margin-top:12px}
+ #lobby .cover{max-height:105px}
+ #flightPlan h3{margin-top:8px}
+ .race .player{padding:6px 7px;gap:5px}
+ .race #turn{margin:8px auto 4px;font-size:18px}
+ .race #field{width:min(100%,max(220px,100svh - 355px))}
+ .race #note{font-size:12px;margin-top:8px}
+}
+@media(orientation:landscape) and (max-height:510px) and (min-width:610px){
+ #arena.race #field{width:min(100%,100svh - 80px);margin:auto}
+ #arena.race #controls{margin:0}
+ .pilotKey small{font-size:10px}
+ .pilotKey img{width:18px}
+}
+@media(prefers-reduced-motion:reduce){.flightMap .pilot circle:first-child,.launch svg{animation:none}}

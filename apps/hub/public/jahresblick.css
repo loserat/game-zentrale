@@ -1,0 +1,20 @@
+.reward-years{font-size:14px;line-height:1.45;overflow-wrap:anywhere;--year-accent:var(--accent,var(--purple));font-variant-numeric:tabular-nums}
+.reward-years .yr-pick,.reward-years .yr-hero,.reward-years .yr-row{display:flex;align-items:center;gap:8px;justify-content:space-between}
+.reward-years .yr-pick{margin:12px 0;flex-wrap:wrap}
+.reward-years select{font:inherit;font-size:16px;flex:1 1 125px;width:100%;min-width:0;min-height:44px;background:var(--surface,var(--card,#fff));color:inherit;border:1px solid var(--line);border-radius:12px;padding:8px}
+.reward-years select:first-child{flex:0 0 98px}
+.reward-years .yr-hero{background:radial-gradient(circle at 85% 0%,#9562df,transparent 58%),linear-gradient(120deg,#492494,#7042cd);border-radius:18px;padding:18px 10px;text-align:center;color:white;font-size:13px;font-weight:600}
+.yr-hero div{flex:1;min-width:0}
+.yr-hero div+div{border-left:1px solid #ffffff50}
+.yr-hero b{display:block;color:white;font-size:clamp(21px,6vw,29px);line-height:1.25;letter-spacing:-.03em}
+.reward-years h3{margin:16px 0 5px;color:var(--year-accent);font-size:15px}
+.reward-years .yr-best{font-size:17px;font-weight:750}
+.reward-years .yr-best b{font-size:14px;color:var(--year-accent)}
+.yr-chart{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:3px;text-align:center;margin:10px 0;font-size:12px;font-weight:700}
+.yr-chart svg{display:block;width:100%;height:76px;margin:0 auto 4px}
+.reward-years .yr-row{padding:7px 0;border-bottom:1px solid var(--line)}
+.yr-row b{text-align:right;flex:none}
+.reward-years details{margin:8px 0 12px}
+.reward-years summary{padding:10px 0;color:var(--year-accent);cursor:pointer;font-weight:700}
+.reward-years small{display:block;font-size:13px;margin:8px 0 12px;line-height:1.4;color:var(--muted,var(--sub))}
+.reward-years .yr-empty{margin:22px 0;color:inherit}

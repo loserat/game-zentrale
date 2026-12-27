@@ -6,7 +6,7 @@ const games={
   quadro:{GET:/^tables(?:\?code=[A-Z2-9]{6})?$/},
   flotte:{GET:/^tables(?:\?code=[A-Z2-9]{6})?$/},
   bruno:{GET:/^tables(?:\?code=[A-Z2-9]{6})?$/},
-  hirn:{GET:/^tables(?:\?code=[A-Z2-9]{6})?$/},
+  muehle:{GET:/^tables(?:\?code=[A-Z2-9]{6})?$/},
   paare:{GET:/^tables(?:\?code=[A-Z2-9]{6})?$/},
   ponygotchi:{GET:/^(players|points)$/,POST:/^points$/},
   blocksport:{GET:/^players$/},
@@ -112,13 +112,13 @@ function createAdmin(password=readPassword,send=fetch){
       close(key)
       return {ok:true}
     }
-    const clean=/^(sudoku|blocksport|ponygotchi|kotzi|knueppel|alien|quadro|flotte|bruno|paare|hirn)\/cleanup$/.exec(path)
+    const clean=/^(sudoku|blocksport|ponygotchi|kotzi|knueppel|alien|quadro|flotte|bruno|paare|muehle)\/cleanup$/.exec(path)
     if(clean&&['GET','POST'].includes(req.method)){
       const cat=clean[1]==='kotzi'
       return forward(session,cat?'ponygotchi':clean[1],cat?'cats/cleanup':'cleanup',req.method==='POST'?await body(req):undefined)
     }
     if(path==='kotzi/players'&&req.method==='GET')return forward(session,'ponygotchi','cats')
-    const [,name,route]=/^(sudoku|knueppel|blocksport|ponygotchi|alien|quadro|flotte|bruno|paare|hirn)\/(.+)$/.exec(path)||[]
+    const [,name,route]=/^(sudoku|knueppel|blocksport|ponygotchi|alien|quadro|flotte|bruno|paare|muehle)\/(.+)$/.exec(path)||[]
     if(!name||!['GET','POST'].includes(req.method)||!games[name][req.method]?.test(route))fail(404,'Unbekannte Aktion.')
     return forward(session,name,route,req.method==='POST'?await body(req):undefined)
   }

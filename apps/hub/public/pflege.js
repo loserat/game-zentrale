@@ -110,7 +110,7 @@ function createManager({$,esc,stamp,gameNames,request,ask,refresh}){
   const note=op==='restore'?'Die Einträge werden mit den bisherigen Zugängen wieder verfügbar.':
    (op==='trash'?'Die Einträge verschwinden aus den Spielen und bleiben im Papierkorb wiederherstellbar.':
     'Die ausgewählten Serverdaten werden unwiderruflich gelöscht. Rückgängig ist dann nicht mehr möglich.')+
-   ' '+(selected.some(r=>['knueppel','alien','quadro','flotte','bruno','paare','hirn'].includes(r.game))?'Jeder Tisch umfasst beide Plätze und den Verlauf. ':'')+
+   ' '+(selected.some(r=>['knueppel','alien','quadro','flotte','bruno','paare','muehle'].includes(r.game))?'Jeder Tisch umfasst beide Plätze und den Verlauf. ':'')+
    (selected.some(r=>r.copies)?'Zugehörige Archivdateien sind eingeschlossen. ':'')+
    (selected.some(r=>['kotzi','ponygotchi'].includes(r.game))?'Das Futter gehört zum Tier. Keine Rückerstattung. ':'')+
    'Lokale Kopien, externe Backups und Futterpunkte bleiben erhalten.'

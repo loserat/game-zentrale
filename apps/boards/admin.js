@@ -18,9 +18,6 @@ function archiveResult(room) {
   room.started=Date.now()
   room.finished=null
 }
-function brainSummary({rules,phase,moves,correct,done,winner,solo,scores}){
-  return {rules,phase,moves,correct,done,winner,solo,scores}
-}
 function createAdmin(password,rooms,fail) {
   const sessions=new Map(), failures=new Map(), seen=new Map()
   function visit(code,seat) {
@@ -45,7 +42,7 @@ function createAdmin(password,rooms,fail) {
       const players=room.tokens.map((_,seat)=>{
         const p=game.players[seat]
         const last=seen.get(code)?.[seat]??null
-        return {name:p.name,bot:!!room.bot&&seat===1,total:['paare','hirn'].includes(game.kind)?game.scores[seat]:game.kind==='bruno'?game.hands[seat].length:score(game,seat),last,online:last!==null && now-last<10000}
+        return {name:p.name,bot:!!room.bot&&seat===1,total:game.kind==='paare'?game.scores[seat]:game.kind==='bruno'?game.hands[seat].length:score(game,seat),last,online:last!==null && now-last<10000}
       })
       const state=game.done?'done':players.length<2?'waiting':'playing'
       if(game.solo)players.pop()
@@ -56,7 +53,7 @@ function createAdmin(password,rooms,fail) {
     const code=selected??tables[0]?.code
     const room=rooms.get(code)
     const detail=room?{code,started:room.started??null,created:room.created??null,finished:room.finished??null,
-      game:room.game.kind==='hirn'?brainSummary(room.game):room.game.kind==='paare'?Pairs.view(room.game,now,true):room.game.kind==='bruno'?Bruno.view(room.game):room.game.kind==='flotte'?Fleet.view(room.game):room.game,
+      game:room.game.kind==='paare'?Pairs.view(room.game,now,true):room.game.kind==='bruno'?Bruno.view(room.game):room.game.kind==='flotte'?Fleet.view(room.game):room.game,
       events:room.events||[],results:room.results||[],again:room.again}:null
     return {now,tables,detail}
   }

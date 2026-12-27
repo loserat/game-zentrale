@@ -4,6 +4,7 @@ const http = require('node:http')
 const fs = require('node:fs')
 const path = require('node:path')
 const {randomInt,randomBytes} = require('node:crypto')
+const Mill = require('./app/muehle')
 const Pairs = require('./app/paare')
 const Bruno = require('./app/bruno')
 const Fleet = require('./app/fleet')
@@ -14,6 +15,8 @@ const waitingLifetime = 24*60*60*1000
 const alphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'
 const files={'/p0.svg':'pawn0','/p1.svg':'pawn1','/':'index.html','/rules.js':'rules.js','/ui.js':'ui.js','/style.css':'style.css','/qr.js':'qr.js','/open-tables.js':'open-tables.js','/invite.js':'invite.js','/board.js':'board.js'}
 const extras={
+  alien:['alien.css','alien-ui.js'],
+  muehle:['muehle.css','muehle.js','muehle-ui.js'],
   flotte:['fleet.css','fleet.js','fleet-effects.js','fleet-ui.js'],
   paare:['paare.css','paare.js','paare-ui.js'],
   bruno:['bruno.css','bruno.js','bruno-ui.js']
@@ -34,7 +37,7 @@ async function body(req) {
   catch {fail(400,'Ungültige Eingabe.')}
 }
 function createServer(kind=process.env.GAME,dir='/data',passwordFile='/run/secrets/admin-password') {
-  if(!['alien','quadro','flotte','bruno','paare'].includes(kind))throw Error('Unbekanntes Spiel')
+  if(!['alien','quadro','flotte','bruno','paare','muehle'].includes(kind))throw Error('Unbekanntes Spiel')
   fs.mkdirSync(dir,{recursive:true,mode:0o700})
   const payout=foodReceipts(dir,kind)
   const prize=(winner,seat)=>winner===null?20:winner===seat?30:10
@@ -82,23 +85,28 @@ function createServer(kind=process.env.GAME,dir='/data',passwordFile='/run/secre
   expire()
   const expiry = setInterval(expire,600000)
   expiry.unref()
-  const sea=kind==='flotte',cards=kind==='bruno',pairs=kind==='paare'
-  const title={alien:'Alien ärgert sich',quadro:'quadro4quatschi',flotte:'Flottenfunk',bruno:'Bruno',paare:'Paaradies'}[kind]
+  const mill=kind==='muehle',sea=kind==='flotte',cards=kind==='bruno',pairs=kind==='paare'
+  const title={alien:'Alien ärgert sich',quadro:'quadro4quatschi',flotte:'Flottenfunk',bruno:'Bruno',paare:'Paaradies',muehle:'MühlenMischmasch'}[kind]
   const scripts=(extras[kind]||[]).map(name=>name.endsWith('.css')?
     '<link rel="stylesheet" href="/'+name+'">':'<script defer src="/'+name+'"></script>').join('')
   function fresh(names,starter,bot,sonar,rules,solo=false) {
+    if(mill)return Mill.fresh(names,starter,rules)
     if(pairs)return Pairs.fresh(names,starter,rules,solo,randomInt)
     if(cards)return Bruno.fresh(names,starter,randomInt,rules)
-    const game=Duel.fresh(kind,names,starter)
+    const game=Duel.fresh(kind,names,starter,kind==='alien'&&!rules?null:rules)
     if(sea&&sonar)game.scans=[null,null]
     if(sea&&bot)game.fleets[1]=Fleet.random(randomInt)
     return game
   }
   function perform(room,action) {
     const before=room.game
-    room.game=pairs?Pairs.move(before,action,Date.now()):cards?Bruno.move(before,action,randomInt):sea?Fleet.move(before,action):Duel.move(before,action,()=>randomInt(1,7))
+    if(mill&&!before.take&&(!room.bot||before.turn===0)){
+      room.undo={game:before,events:room.events||[]}
+    }
+    room.game=mill?Mill.move(before,action):pairs?Pairs.move(before,action,Date.now()):cards?Bruno.move(before,action,randomInt):sea?Fleet.move(before,action):Duel.move(before,action,()=>randomInt(1,7))
     logMove(room,before.turn,action,before)
     if(room.game.done){
+      delete room.undo
       room.finished=Date.now()
       const g=room.game
       const paid=room.foodStats??={rounds:0,wins:[0,0],draws:0,solo:0,pairs:0}
@@ -118,11 +126,14 @@ function createServer(kind=process.env.GAME,dir='/data',passwordFile='/run/secre
       if(!solo&&!bot&&[...rooms.values()].filter(r=>r.tokens.length===1).length>=100) fail(429,'Alle Tische sind belegt.')
       do {code = Array.from({length:6},()=>alphabet[randomInt(alphabet.length)]).join('')} while(rooms.has(code)||cleanup.hidden(code))
       token = randomBytes(24).toString('hex')
-      const botName=pairs?'Pico (Bot)':cards?'Momo (Bot)':sea?'Boje (Bot)':kind==='alien'?'Novi (Bot)':'Blubb (Bot)'
+      const botName=mill?'Milla (Bot)':pairs?'Pico (Bot)':cards?'Momo (Bot)':sea?'Boje (Bot)':kind==='alien'?'Novi (Bot)':'Blubb (Bot)'
       const opponent=solo?'Solo':bot?(name.toLowerCase()===botName.toLowerCase()?'Bot':botName):'Gast'
       let rules
-      if(cards||pairs){
-        try{rules=(pairs?Pairs:Bruno).settings(input.rules)}
+      if(kind==='alien'){
+        try{rules=Duel.settings(input.rules)}
+        catch{fail(400,'Bitte prüfe Karte und Anzahl der Aliens.')}
+      }else if(cards||pairs||mill){
+        try{rules=(mill?Mill:pairs?Pairs:Bruno).settings(input.rules)}
         catch{fail(400,'Bitte prüfe die Tischregeln.')}
       }
       const game=fresh([name,opponent],0,bot,input.sonar===true,rules,solo)
@@ -150,6 +161,19 @@ function createServer(kind=process.env.GAME,dir='/data',passwordFile='/run/secre
     if(op==='rename') {
       if(!room.game.solo&&room.tokens.length===2 && room.game.players[1-seat].name.toLowerCase()===name.toLowerCase())fail(400,'Der Name ist schon vergeben.')
       room.game.players[seat].name=name
+      save(code,room)
+    } else if(mill&&op==='undo'){
+      const prev=room.undo
+      if(input.rev!==room.rev||!prev||room.game.done)fail(409,'Der Zug hat sich geändert.')
+      const mine=prev.game.turn===seat
+      if(input.choice==='request'&&mine&&!prev.asked)prev.asked=true
+      else if(input.choice==='decline'&&!mine&&prev.asked)delete room.undo
+      else if(input.choice!=='accept'||mine||!prev.asked)fail(403,'Rücknahme nicht möglich.')
+      if(room.bot||input.choice==='accept'){
+        room.game={...prev.game,players:room.game.players}
+        room.events=prev.events
+        delete room.undo
+      }
       save(code,room)
     } else if(sea&&op==='place') {
       const fleets=room.game.fleets
@@ -196,7 +220,8 @@ function createServer(kind=process.env.GAME,dir='/data',passwordFile='/run/secre
     // geht es beim gespeicherten Wurf weiter. Mehrere Tabs teilen dieselbe Frist.
     if(op==='sync'&&room.bot&&!room.game.until&&!room.game.done&&room.game.turn===1&&(!sea||room.game.fleets.every(Boolean))&&Date.now()-room.updated>=550){
       room=structuredClone(room)
-      if(pairs)perform(room,Pairs.bot(room.game,randomInt))
+      if(mill)perform(room,Mill.bot(room.game,randomInt))
+      else if(pairs)perform(room,Pairs.bot(room.game,randomInt))
       else if(cards)perform(room,Bruno.bot(Bruno.view(room.game,1),randomInt))
       else if(sea){
         const g=room.game
@@ -207,7 +232,8 @@ function createServer(kind=process.env.GAME,dir='/data',passwordFile='/run/secre
     }
     cleanup.visit(code)
     admin.visit(code,seat)
-    return {code,token,seat,bot:!!room.bot,ready:room.tokens.length===2,rev:room.rev,updated:room.updated,game:pairs?Pairs.view(room.game):cards?Bruno.view(room.game,seat):sea?Fleet.view(room.game,seat):room.game,again:room.again,results:room.results||[]}
+    const undo=room.undo&&{seat:room.undo.game.turn,asked:!!room.undo.asked}
+    return {code,token,seat,undo,bot:!!room.bot,ready:room.tokens.length===2,rev:room.rev,updated:room.updated,game:pairs?Pairs.view(room.game):cards?Bruno.view(room.game,seat):sea?Fleet.view(room.game,seat):room.game,again:room.again,results:room.results||[]}
   }
   const server = http.createServer(async(req,res)=>{
     res.setHeader('Referrer-Policy','no-referrer')
