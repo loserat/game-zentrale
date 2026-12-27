@@ -1,8 +1,8 @@
-# Sudoku Twist · Game-Zentrale
+# Game-Zentrale
 
 **Sieben Browserspiele fürs eigene WLAN.** Eröffnet einen Tisch auf zwei Handys, spielt alleine gegen einen Bot oder kümmert euch gemeinsam um ein Haustier. Die Spiele laufen auf einem Rechner mit Docker. Auf den Handys genügt ein Browser.
 
-[![Tests und Docker-Start](https://github.com/loserat/sudoku-twist/actions/workflows/test.yml/badge.svg)](https://github.com/loserat/sudoku-twist/actions/workflows/test.yml) · [Schnellstart](#schnellstart) · [Spiele](#spiele) · [Adminbereich](#adminbereich) · [Betrieb und Sicherungen](docs/sammlung.md)
+[![Tests und Docker-Start](https://github.com/loserat/game-zentrale/actions/workflows/test.yml/badge.svg)](https://github.com/loserat/game-zentrale/actions/workflows/test.yml) · [Schnellstart](#schnellstart) · [Spiele](#spiele) · [Adminbereich](#adminbereich) · [Betrieb und Sicherungen](docs/sammlung.md)
 
 ![Startseite der Game-Zentrale mit allen sieben Spielen](docs/screenshots/zentrale.png)
 
@@ -11,8 +11,8 @@
 Für eine neue Installation brauchst du Git, Docker mit aktuellem Compose, eine Shell und OpenSSL. Starte Docker und führe diese drei Befehle im Terminal aus.
 
 ```sh
-git clone https://github.com/loserat/sudoku-twist.git
-cd sudoku-twist
+git clone https://github.com/loserat/game-zentrale.git
+cd game-zentrale
 ./games.sh
 ```
 

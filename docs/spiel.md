@@ -1,4 +1,4 @@
-[← Sudoku Twist](../README.md) · [Spielstand sichern](betrieb.md#mit-dem-eigenen-spielstand-umziehen)
+[← Game-Zentrale](../README.md) · [Spielstand sichern](betrieb.md#mit-dem-eigenen-spielstand-umziehen)
 
 # So spielst du Sudoku Twist
 
